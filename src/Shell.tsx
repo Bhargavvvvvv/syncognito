@@ -35,6 +35,10 @@ const panels = {
             <b>Fine-tune.</b> Open <b>Edit timing</b> after sync. Drag a track, zoom with + or −, or
             enter its start in milliseconds. Use the ruler to seek.
           </li>
+          <li>
+            <b>Take it to the edit.</b> Choose <b>Export timeline</b> for Premiere Pro, DaVinci
+            Resolve or Final Cut Pro. Select ZIP to include your media and exact offsets.
+          </li>
         </ol>
         <p>
           Allow at least three seconds of distinctive shared sound, or a third of the shorter clip

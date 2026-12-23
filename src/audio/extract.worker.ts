@@ -16,10 +16,16 @@ import {
 import { PeakEnvelope } from './peaks'
 import { wavFile } from '../media/pcm'
 
-export type Task = { file: File; duration?: number; download: boolean }
+export type Task = { file: File; duration?: number; download: boolean; probe?: boolean }
+export type SourceInfo = {
+  channels: number
+  sampleRate?: number
+  video?: { width: number; height: number; fps?: number; duration?: number }
+}
 export type Extraction = { peaks: Float32Array; seconds: number }
 export type Event =
   | { progress: number }
+  | { info: SourceInfo }
   | Extraction
   | { file: Blob }
   | { error: 'silent' | 'unsupported' | 'too-large' }
@@ -27,13 +33,31 @@ export type Event =
 function send(message: Event) {
   self.postMessage(message)
 }
-async function run({ file, duration, download }: Task) {
+async function run({ file, duration, download, probe }: Task) {
   const input = new Input({
     source: new BlobSource(file),
     formats: [MP4, QTFF, WEBM, MATROSKA, OGG, MP3, WAVE, FLAC, ADTS, MPEG_TS],
   })
   try {
     const track = await input.getPrimaryAudioTrack()
+    if (probe) {
+      // Read container metadata even if the browser lacks a decoder for this codec.
+      const video = await input.getPrimaryVideoTrack()
+      const info: SourceInfo = {
+        channels: track ? await track.getNumberOfChannels() : 1,
+        sampleRate: await track?.getSampleRate(),
+      }
+      if (video) {
+        const metrics = await video.computeFrameRateMetrics().catch(() => undefined)
+        info.video = {
+          width: await video.getDisplayWidth(),
+          height: await video.getDisplayHeight(),
+          fps: metrics?.bestGuessFrameRate,
+          duration: await video.computeDuration().catch(() => undefined),
+        }
+      }
+      return send({ info })
+    }
     // An unrecognized audio-only stream (e.g. FLAC in Ogg) can still be
     // decodable by Web Audio. Reserve 'silent' for confirmed video files.
     if (!track)

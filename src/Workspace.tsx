@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import {
   TriangleAlert,
+  FileOutput,
   AudioLines,
   Check,
   Play,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { useSession, Analysis } from './useSession'
 import type { Cue } from './media/timeline'
+import { ExportDialog } from './export/ExportDialog'
 import { Confidence, Evidence, needsReview } from './Confidence'
 import type { Assessment } from './audio/session'
 import type { Clip } from './audio/clips'
@@ -147,12 +149,16 @@ export function Workspace({
   const { clips, job, analysis, result, preferred, notice, replace, choose, sync, stop } = session
   const info = session.metadata
   const { history, edit, report } = session
+  const [exporting, setExporting] = useState(false)
   const [detail, setDetail] = useState<string | null>(null)
   type PreviewMode =
     number | 'grid' | { autoplay: boolean; include: true | Set<string>; selected?: string }
   const [preview, setPreview] = useState<PreviewMode | null>(null)
-  function openPreview(value: PreviewMode) {
+  function pauseAuditions() {
     document.querySelectorAll<HTMLAudioElement>('audio.audition').forEach((el) => el.pause())
+  }
+  function openPreview(value: PreviewMode) {
+    pauseAuditions()
     setPreview(value)
   }
   const aligned = useMemo(
@@ -166,7 +172,7 @@ export function Workspace({
     ? flagged[(flagged.findIndex((c) => c.id === detail) + 1) % flagged.length]
     : undefined
   function inspect(id: string) {
-    document.querySelectorAll<HTMLAudioElement>('audio.audition').forEach((el) => el.pause())
+    pauseAuditions()
     setDetail(id)
   }
   const player = preview && typeof preview === 'object' ? preview : null
@@ -335,10 +341,35 @@ export function Workspace({
                   <Play size={16} fill="currentColor" /> Play synced
                 </button>
               )}
+              {!!matched && (
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    pauseAuditions()
+                    setExporting(true)
+                  }}
+                >
+                  <FileOutput size={17} />
+                  Export timeline
+                </button>
+              )}
             </div>
           )}
         </div>
       </section>
+      {exporting && matched > 0 && (
+        <ExportDialog
+          cues={aligned.cues}
+          metadata={info}
+          excluded={clips.filter((c) => !placed.has(c.id))}
+          flagged={flagged.filter((c) => placed.has(c.id)).length}
+          close={() => setExporting(false)}
+          edit={() => {
+            setExporting(false)
+            openPreview({ autoplay: false, include: true })
+          }}
+        />
+      )}
       {inspected && (
         <Evidence
           key={inspected.id}

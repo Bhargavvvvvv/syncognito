@@ -54,6 +54,23 @@ The [player](../src/media/transport.ts) decodes audio from the original files fo
 
 Switching tabs pauses the mix. Closing the player stops playback and releases the audio context and video URLs.
 
+## Exporting a timeline
+
+Choose **Export timeline** after syncing or editing. Every placed clip is included, even if it has a warning. Expand the exclusion list to check missing clips. Place readable clips in **Edit timing** and fix any file errors before exporting.
+
+| Editor                                                                                                               | Download                     | Import                                                                         |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------ |
+| [Premiere Pro](https://helpx.adobe.com/archive/en/premiere-pro/cc/2015/premiere_pro_reference.pdf#page=146)          | Final Cut Pro 7 XML (`.xml`) | Import the XML into your project and open the sequence.                        |
+| [DaVinci Resolve](https://documents.blackmagicdesign.com/UserManuals/DaVinci-Resolve-18-Colorist-Guide.pdf#page=151) | Final Cut Pro 7 XML (`.xml`) | Choose **File → Import → Timeline**. Relink the original recordings if needed. |
+| [Final Cut Pro](https://support.apple.com/guide/final-cut-pro/verdbd66ae/mac)                                        | FCPXML 1.10 (`.fcpxml`)      | Choose **File → Import → XML**. Open the project in the Syncognito event.      |
+
+The result is a layered sequence. Each camera keeps its audio, and standalone mics have separate tracks. The top video can cover lower cameras. Disable it in the editor to see the angle below. Preview mute settings have no effect on export.
+
+- **Timeline only** downloads an XML file. Browsers hide absolute paths. If the originals share a folder, enter its path, such as `/Volumes/Drive/Footage` or `D:\Footage`. Otherwise, relink in the editor. The path you enter appears in the XML.
+- **Include media in ZIP** adds original files under `Media/` and an `offsets.json` manifest. Unzip first and relink to that folder if prompted. Duplicate names get unique copies. The demo includes generated WAV files. Available memory and the classic ZIP limit of about 4 GiB apply.
+- **Timing** follows the latest edits. A negative start shifts the whole sequence forward to keep the earliest clip at zero. Video and legacy XML placements round to the nearest sequence frame. FCPXML writes standalone audio starts at 8 kHz precision. The dialog shows the largest rounding change. Both formats store exact signed offsets in the XML notes.
+- **Settings** use the first camera’s dimensions and a supported frame rate when detected. Defaults are 1920 × 1080 and 30 fps. Use the same rate in your editor. The exporter assumes square pixels, progressive video, zero source timecode and the primary audio stream. Check variable-rate footage, embedded timecode and multi-stream sources after import. Editors may require transcoding for unsupported codecs.
+
 ## Assumptions and limits
 
 - Each clip needs 3–30 seconds of browser-decodable audio and a file size of at most 32 MiB. Duration is checked after decoding. Large batches still depend on device memory. Doubling the batch size roughly quadruples the number of comparisons.

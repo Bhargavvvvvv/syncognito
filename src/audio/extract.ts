@@ -27,7 +27,7 @@ export async function extract(
   const result = await new Promise<Result>((resolve) => {
     worker.onmessage = ({ data }: MessageEvent<Event>) => {
       if ('progress' in data) onProgress(data.progress)
-      else resolve(data)
+      else if (!('info' in data)) resolve(data)
     }
     worker.onerror = () => resolve({ error: 'unsupported' })
     worker.postMessage({ file: source, duration, download } satisfies Task)

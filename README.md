@@ -13,7 +13,9 @@ npm ci
 npm run dev
 ```
 
-Choose **Try demo** or drop in recordings and hit **Sync clips**. Click a confidence score to see why a track was flagged. Use **Edit timing** to nudge it by 1 ms, then **Play synced** to check the mix.
+Choose **Try demo** or drop in recordings and hit **Sync clips**. Check flagged tracks, fine-tune by 1 ms, then **Play synced** to hear the mix.
+
+[**Export timeline**](docs/matching.md#exporting-a-timeline) for Premiere Pro, DaVinci Resolve or Final Cut Pro. Include the originals in a ZIP for a portable project.
 
 **Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback depends on browser codecs and device resources.
 

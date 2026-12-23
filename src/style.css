@@ -847,7 +847,7 @@ select {
     grid-template-columns: 1fr 1fr;
     gap: 6px;
   }
-  .transport-actions button:nth-child(3) {
+  .transport-actions button:nth-child(3):last-child {
     grid-column: 1/-1;
   }
 }
