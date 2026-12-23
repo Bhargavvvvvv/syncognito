@@ -1,0 +1,257 @@
+.synced {
+  width: min(94%, 1010px);
+  max-width: 94%;
+  max-height: 92svh;
+  overscroll-behavior: contain;
+}
+.synced[open] {
+  display: flex;
+  flex-direction: column;
+}
+.synced .preview-head {
+  gap: 14px;
+}
+.synced .preview-head small {
+  margin-right: auto;
+}
+.cameras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(29%, 215px), 1fr));
+  grid-auto-rows: max-content;
+  flex: none;
+  gap: 10px;
+  padding: 0 20px;
+  max-height: 42svh;
+  overflow: auto;
+  align-content: start;
+}
+.camera {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #080908;
+}
+.camera video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: min(37svh, 360px);
+  object-fit: contain;
+}
+.camera strong,
+.camera span {
+  position: absolute;
+  background: #141513e6;
+  color: #fff;
+  border-radius: 5px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.camera strong {
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+}
+.camera strong::before {
+  content: '';
+  display: inline-block;
+  background: var(--track);
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.camera:has(span) video {
+  opacity: 0.38;
+}
+.camera span {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.synced .controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.synced .preview-head + .controls {
+  padding-top: 2px;
+}
+.synced .controls .primary {
+  width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+  padding: 0;
+  flex: none;
+}
+.counter {
+  margin: 0 auto 0 6px;
+  font: 16px var(--mono);
+}
+.counter small {
+  font-size: 14px;
+}
+.arrangement {
+  --scale: 32px;
+  --lane: 56px;
+  display: grid;
+  grid-template-columns: min(29%, 218px) minmax(0, 1fr);
+  gap: 16px;
+  overflow: auto;
+  padding: 8px 26px 18px 20px;
+  min-height: 100px;
+}
+.channel-names > small,
+.scale {
+  height: var(--scale);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.channel-names > small {
+  padding-left: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 11px;
+}
+.scale small {
+  font-size: 11px;
+}
+.channel-names > div,
+.lane {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--lane);
+}
+.channel-names > div > div {
+  min-width: 0;
+}
+.channel-names strong {
+  display: block;
+  font-size: 13px;
+}
+.channel-names .icon {
+  color: var(--track);
+}
+.channel-names div small {
+  display: block;
+  font-size: 11px;
+}
+.score {
+  position: relative;
+  align-self: start;
+  background: linear-gradient(to right, var(--line) 1px, transparent 1px) left var(--scale) / 25%
+    calc(100% - var(--scale)) repeat-x;
+}
+.score:focus-within {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+.lane .signal {
+  height: calc(100% - 12px);
+  background: color-mix(in srgb, var(--track) 11%, var(--bg));
+}
+.lane[data-muted='true'] {
+  opacity: 0.35;
+}
+.needle,
+.zero {
+  position: absolute;
+  top: calc(var(--scale) - 3px);
+  bottom: 0;
+  border-left: 2px solid var(--text);
+  transform: translateX(-1px);
+  filter: drop-shadow(0 1px 2px var(--bg));
+}
+.needle::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -6px;
+  width: 10px;
+  height: 11px;
+  background: var(--text);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+.zero {
+  border-left: 1px dashed var(--soft);
+}
+@media (max-width: 720px) {
+  .cameras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 10px;
+    gap: 5px;
+    max-height: 34svh;
+  }
+  .cameras[data-count='1'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .camera strong,
+  .camera span {
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+  .camera strong {
+    left: 4px;
+    bottom: 4px;
+    max-width: calc(100% - 8px);
+  }
+  .camera span {
+    top: 40%;
+  }
+  .synced .controls {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+  .synced .controls .primary {
+    width: 36px;
+    min-height: 36px;
+  }
+  .counter {
+    font-size: 13px;
+  }
+  .counter small {
+    font-size: 11px;
+  }
+  .arrangement {
+    padding: 4px 12px 12px 6px;
+    grid-template-columns: min(35%, 140px) minmax(0, 1fr);
+    gap: 8px;
+    --lane: 50px;
+  }
+  .channel-names > div {
+    gap: 3px;
+  }
+  .channel-names .icon {
+    width: 28px;
+  }
+  .channel-names strong {
+    font-size: 11px;
+  }
+  .channel-names div small,
+  .scale small {
+    font-size: 10px;
+  }
+  .scale small:nth-child(even) {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .synced .preview-head,
+  .synced .controls {
+    padding-block: 4px;
+  }
+  .cameras {
+    max-height: 32svh;
+  }
+  .camera video {
+    max-height: 32svh;
+  }
+  .arrangement {
+    min-height: 90px;
+  }
+}

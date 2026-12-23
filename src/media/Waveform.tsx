@@ -5,7 +5,7 @@ import { peakBars } from '../audio/peaks'
 import { pcmWav } from './pcm'
 import './waveform.css'
 
-const Bars = memo(function Bars({ peaks }: { peaks: Float32Array }) {
+export const Bars = memo(function Bars({ peaks }: { peaks: Float32Array }) {
   const bars = peakBars(peaks, Math.min(peaks.length, 240))
   return (
     <svg viewBox={'0 0 ' + bars.length * 3 + ' 100'} preserveAspectRatio="none" aria-hidden="true">
@@ -21,7 +21,7 @@ const Bars = memo(function Bars({ peaks }: { peaks: Float32Array }) {
   )
 })
 
-function clock(seconds: number) {
+export function clock(seconds: number) {
   const units = Math.floor(seconds * 100)
   return (
     Math.floor(units / 6000) +

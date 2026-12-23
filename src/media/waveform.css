@@ -48,7 +48,7 @@
   width: 1px;
   background: var(--text);
 }
-.signal input {
+:is(.signal, .score) input {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -60,12 +60,12 @@
   appearance: none;
 }
 /* Keep pointer position and time aligned even on narrow waveforms. */
-.signal input::-webkit-slider-thumb {
+:is(.signal, .score) input::-webkit-slider-thumb {
   appearance: none;
   width: 1px;
   height: 100%;
 }
-.signal input::-moz-range-thumb {
+:is(.signal, .score) input::-moz-range-thumb {
   width: 1px;
   border: 0;
 }

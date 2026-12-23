@@ -24,6 +24,14 @@ The [session matcher](../src/audio/session.ts) compares unplaced clips to the re
 
 One run shows one connected group. Choose another reference to explore a separate group. A clip marked **No match** has no clear connection to the selected group. A read error means that the file could not be decoded or exceeded the sync limits.
 
+## Playing the result
+
+**Play synced** opens all matched clips together. The clock reads zero when the reference starts. If another recording starts earlier, playback begins at a negative time. The shared playhead spans the first start through the final end. Click or drag anywhere on the waveforms to seek, or use the same keyboard controls as in preview. Each speaker button mutes one track. The master mute preserves those choices.
+
+The [player](../src/media/transport.ts) decodes audio from the original files for the mix. It schedules every track against one Web Audio clock and reschedules from the new position after a seek. Muted video elements follow that clock, adjusting their speed slightly or seeking when they drift. A slow video decoder may drop frames. Available memory and decoder capacity limit how many clips a device can play smoothly.
+
+Switching tabs pauses the mix. Closing the player stops playback and releases the audio context and video URLs.
+
 ## Assumptions and limits
 
 - Each clip needs 3–30 seconds of browser-decodable audio and a file size of at most 32 MiB. Duration is checked after decoding. Large batches still depend on device memory. Unrelated clips can require a quadratic number of comparisons.

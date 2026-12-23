@@ -13,8 +13,8 @@ npm ci
 npm run dev
 ```
 
-Drop in recordings or select **Try demo**. Drag any waveform to seek, press play to listen, or download the audio as WAV. **Preview** compares up to four clips at once. **Sync clips** calculates offsets.
+Drop in recordings or select **Try demo**. Choose **Sync clips** → **Play synced** to watch every match on one timeline. Drag the playhead to seek or mute individual tracks to compare mics.
 
-**Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback uses your browser’s codecs and starts from the original files, without sync offsets.
+**Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback depends on browser codecs and device resources.
 
 [How matching works](docs/matching.md) · [Run the checks](docs/matching.md#checks)

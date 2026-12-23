@@ -33,8 +33,8 @@ const panels = {
           clips.
         </p>
         <p>
-          WAV works best. Video support depends on your browser. Preview plays the original files
-          from their own start times. Sync offsets appear in the clip list.
+          <b>Play synced</b> starts every matched clip at its offset. Drag the shared playhead to
+          seek or mute individual tracks. <b>Preview</b> plays originals from their own start times.
         </p>
       </>
     ),

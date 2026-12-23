@@ -804,3 +804,27 @@ select {
     font-size: 13px;
   }
 }
+.transport-actions {
+  display: flex;
+  gap: 10px;
+}
+@media (max-width: 760px) {
+  .transport-actions {
+    flex: 1 0 100%;
+  }
+  .transport-actions button {
+    flex: 1;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .transport-actions {
+    gap: 6px;
+  }
+  .transport-actions button {
+    font-size: 13px;
+    gap: 5px;
+    padding-inline: 5px;
+  }
+}

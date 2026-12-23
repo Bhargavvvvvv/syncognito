@@ -1,26 +1,16 @@
-import { useState, type CSSProperties } from 'react'
-import { AudioLines, Check, Maximize2, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { AudioLines, Check, Play, Maximize2, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
 import type { useSession, Analysis } from './useSession'
-import type { Alignment, Placement } from './audio/session'
+import type { Placement } from './audio/session'
 import type { Clip } from './audio/clips'
+import { timeline } from './media/timeline'
+import { SyncedPlayer } from './media/SyncedPlayer'
 import { Waveform } from './media/Waveform'
 import { DownloadAudio } from './media/Download'
 import { Preview } from './media/Preview'
 import { describe, syncWarning, type MediaInfo } from './media/metadata'
 
 type Session = ReturnType<typeof useSession>
-function bounds(result: Alignment | null, analysis: Record<string, Analysis>) {
-  let first = 0,
-    last = 0
-  for (const [id, placement] of Object.entries(result ?? {})) {
-    const track = analysis[id]
-    if (!track || 'error' in track) continue
-    first = Math.min(first, placement.seconds)
-    last = Math.max(last, placement.seconds + track.duration)
-  }
-  return { first, span: last - first }
-}
-
 function TrackRow({
   clip,
   info,
@@ -138,14 +128,15 @@ export function Workspace({
 }) {
   const { clips, job, analysis, result, preferred, notice, replace, choose, sync, stop } = session
   const info = session.metadata
-  const [preview, setPreview] = useState<number | 'grid' | null>(null)
-  function openPreview(value: number | 'grid') {
+  const [preview, setPreview] = useState<number | 'grid' | 'synced' | null>(null)
+  function openPreview(value: number | 'grid' | 'synced') {
     document.querySelectorAll<HTMLAudioElement>('audio.audition').forEach((el) => el.pause())
     setPreview(value)
   }
-  const { first, span } = bounds(result, analysis)
+  const aligned = useMemo(() => timeline(clips, analysis, result), [clips, analysis, result])
+  const { first, span } = aligned
   const count = clips.length
-  const matched = Object.keys(result ?? {}).length
+  const matched = aligned.cues.length
   const busy = !!job
   const current = job && clips.find((c) => c.id === job.current)
   const summary =
@@ -260,14 +251,28 @@ export function Workspace({
               Cancel
             </button>
           ) : (
-            <button className="primary" disabled={count < 2} onClick={() => void sync()}>
-              <AudioLines size={19} />
-              Sync clips
-            </button>
+            <div className="transport-actions">
+              <button
+                className={matched ? 'secondary' : 'primary'}
+                disabled={count < 2}
+                onClick={() => void sync()}
+              >
+                <AudioLines size={19} />
+                Sync clips
+              </button>
+              {!!matched && (
+                <button className="primary" onClick={() => openPreview('synced')}>
+                  <Play size={16} fill="currentColor" /> Play synced
+                </button>
+              )}
+            </div>
           )}
         </div>
       </section>
-      {preview !== null && (
+      {preview === 'synced' && matched > 0 && (
+        <SyncedPlayer timeline={aligned} info={info} close={() => setPreview(null)} />
+      )}
+      {preview !== null && preview !== 'synced' && (
         <Preview clips={clips} initial={preview} close={() => setPreview(null)} info={info} />
       )}
       <div className="hint">
