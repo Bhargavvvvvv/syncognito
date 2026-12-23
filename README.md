@@ -17,6 +17,6 @@ Choose **Try demo** or drop in recordings and hit **Sync clips**. Check flagged 
 
 [**Export timeline**](docs/matching.md#exporting-a-timeline) for Premiere Pro, DaVinci Resolve or Final Cut Pro. Include the originals in a ZIP for a portable project.
 
-**Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback depends on browser codecs and device resources.
+**Sync limits** · 3 seconds to 10 minutes · up to 1 GiB per clip. Large files need a compatible streaming decoder.
 
-[How matching works](docs/matching.md) · [Run the checks](docs/matching.md#checks)
+[Benchmarks](docs/benchmarks.md) · [How matching works](docs/matching.md) · [Run the checks](docs/matching.md#checks)

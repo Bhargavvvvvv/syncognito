@@ -10,6 +10,7 @@ export type Cue = {
   end: number
   reference: boolean
   automatic?: number
+  pcm?: Float32Array
   edited: boolean
   unplaced: boolean
 }
@@ -45,6 +46,7 @@ export function timeline(
       end,
       reference: placement?.via === null,
       automatic: placement?.seconds,
+      pcm: data.pcm,
       edited,
       unplaced,
     })

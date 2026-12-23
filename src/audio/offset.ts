@@ -1,3 +1,5 @@
+import { lagProducts } from './correlation'
+
 // Inputs are mono PCM at 8 kHz. A positive offset places B after A.
 export const sampleRate = 8000
 export const minSeconds = 3
@@ -34,7 +36,7 @@ export function profile(samples: Float32Array) {
 }
 type Profile = ReturnType<typeof profile>
 
-function correlation(a: Profile, b: Profile, lag: number) {
+function correlation(a: Profile, b: Profile, lag: number, dot: number) {
   const x = Math.max(0, lag),
     y = Math.max(0, -lag)
   const n = Math.min(a.levels.length - x, b.levels.length - y)
@@ -43,8 +45,6 @@ function correlation(a: Profile, b: Profile, lag: number) {
   const vx = a.squares[x + n] - a.squares[x] - (sx * sx) / n
   const vy = b.squares[y + n] - b.squares[y] - (sy * sy) / n
   if (vx < 1e-10 * n || vy < 1e-10 * n) return 0
-  let dot = 0
-  for (let i = 0; i < n; i++) dot += a.levels[x + i] * b.levels[y + i]
   return (dot - (sx * sy) / n) / Math.sqrt(vx * vy)
 }
 
@@ -124,9 +124,10 @@ export function compare(a: Profile, b: Profile): Match | Failure {
     high = Math.floor(last / hop)
   let peak = 0,
     lag = 0
+  const product = lagProducts(a.levels, b.levels)
   const scores = new Float32Array(high - low + 1)
   for (let i = low; i <= high; i++) {
-    const value = correlation(a, b, i)
+    const value = correlation(a, b, i, product(i))
     scores[i - low] = value
     if (value > peak) {
       peak = value

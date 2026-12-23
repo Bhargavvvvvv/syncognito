@@ -1,4 +1,4 @@
-import { maxMiB, type Clip } from './clips'
+import { bufferMiB, type Clip } from './clips'
 import { sampleRate } from './offset'
 import { PeakEnvelope } from './peaks'
 import { pcmWav } from '../media/pcm'
@@ -38,7 +38,7 @@ export async function extract(
 
   // Some browsers support more codecs in Web Audio than in WebCodecs. Only
   // use whole-file decoding for small inputs; never load a large video into RAM.
-  if (source.size <= maxMiB * 1024 ** 2 && duration && duration <= 60) {
+  if (source.size <= bufferMiB * 1024 ** 2 && duration && duration <= 60) {
     try {
       const context = new OfflineAudioContext(1, 1, 48000)
       const audio = await context.decodeAudioData(await source.arrayBuffer())

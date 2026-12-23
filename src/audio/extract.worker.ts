@@ -13,6 +13,8 @@ import {
   MPEG_TS,
   AudioSampleSink,
 } from 'mediabunny'
+import { maxSeconds, maxMiB, streamClip } from './clips'
+import { SyncPcm } from './stream'
 import { PeakEnvelope } from './peaks'
 import { wavFile } from '../media/pcm'
 
@@ -22,7 +24,7 @@ export type SourceInfo = {
   sampleRate?: number
   video?: { width: number; height: number; fps?: number; duration?: number }
 }
-export type Extraction = { peaks: Float32Array; seconds: number }
+export type Extraction = { peaks: Float32Array; seconds: number; pcm?: Float32Array }
 export type Event =
   | { progress: number }
   | { info: SourceInfo }
@@ -31,7 +33,8 @@ export type Event =
   | { error: 'silent' | 'unsupported' | 'too-large' }
 
 function send(message: Event) {
-  self.postMessage(message)
+  const pcm = 'pcm' in message ? message.pcm : undefined
+  self.postMessage(message, { transfer: pcm?.buffer instanceof ArrayBuffer ? [pcm.buffer] : [] })
 }
 async function run({ file, duration, download, probe }: Task) {
   const input = new Input({
@@ -62,8 +65,20 @@ async function run({ file, duration, download, probe }: Task) {
     // decodable by Web Audio. Reserve 'silent' for confirmed video files.
     if (!track)
       return send({ error: (await input.getPrimaryVideoTrack()) ? 'silent' : 'unsupported' })
+    if (!duration && !download) {
+      const seconds = await track.computeDuration().catch(() => 0)
+      if (Number.isFinite(seconds) && seconds > 0) duration = seconds
+    }
     const sink = new AudioSampleSink(track)
     const envelope = new PeakEnvelope()
+    const pcm =
+      !download &&
+      duration &&
+      duration <= maxSeconds &&
+      file.size <= maxMiB * 1024 ** 2 &&
+      streamClip(file, duration)
+        ? new SyncPcm(duration)
+        : undefined
     const chunks: Blob[] = []
     const blocks: BlobPart[] = []
     let buffered = 0
@@ -92,10 +107,9 @@ async function run({ file, duration, download, probe }: Task) {
         // Decoder priming can precede zero and the last packet can extend past
         // the end of the clip. Respect both boundaries of the media timeline.
         const limit = duration ? Math.round(duration * rate) : Infinity
-        const written = download ? bytes / (2 * channels) : 0
+        const written = download ? bytes / (2 * channels) : Math.round(end * rate)
         // Ignore small timestamp rounding errors in millisecond containers.
-        const offset =
-          download && written && Math.abs(start - written) <= rate * 0.002 ? written : start
+        const offset = written && Math.abs(start - written) <= rate * 0.002 ? written : start
         const skip = Math.max(0, written - offset)
         const at = offset + skip
         const frames = Math.min(sample.numberOfFrames - skip, limit - at)
@@ -116,6 +130,7 @@ async function run({ file, duration, download, probe }: Task) {
           const data = new Float32Array(size)
           sample.copyTo(data, { ...range, format: 'f32' })
           envelope.add(data, channels, at)
+          pcm?.add(data, channels, rate, at)
         }
         end = Math.max(end, (at + frames) / rate)
         const percent = duration ? Math.min(99, Math.floor((end / duration) * 100)) : 0
@@ -132,7 +147,11 @@ async function run({ file, duration, download, probe }: Task) {
       if (blocks.length) chunks.push(new Blob(blocks))
       send({ file: wavFile(chunks, bytes, rate, channels) })
     } else {
-      send({ peaks: envelope.finish(Math.round((duration || end) * rate)), seconds: end })
+      send({
+        peaks: envelope.finish(Math.round((duration || end) * rate)),
+        seconds: end,
+        pcm: pcm?.samples,
+      })
     }
   } finally {
     input.dispose()

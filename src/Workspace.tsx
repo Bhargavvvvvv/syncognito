@@ -186,10 +186,18 @@ export function Workspace({
   const matched = aligned.cues.length
   const busy = !!job
   const current = job && clips.find((c) => c.id === job.current)
+  const progress = current && info[current.id]?.progress
   const summary =
     notice ||
     (job
-      ? job.phase + ' ' + current?.name + '…'
+      ? job.phase +
+        ' ' +
+        current?.name +
+        '… ' +
+        (clips.findIndex((c) => c.id === job.current) + 1) +
+        '/' +
+        count +
+        (progress ? ' · ' + progress + '%' : '')
       : result
         ? matched
           ? matched + ' of ' + count + ' clips aligned'
@@ -409,7 +417,9 @@ export function Workspace({
               : matched
                 ? matched < count
                   ? 'Use Edit timing to place unmatched clips.'
-                  : 'Drag waveforms in Edit timing to adjust the sync.'
+                  : aligned.cues.some((c) => c.pcm)
+                    ? 'Large clips use 8 kHz mono in synced playback. Exports keep the originals.'
+                    : 'Drag waveforms in Edit timing to adjust the sync.'
                 : 'Drag a waveform to seek. Use the download icon to save audio as WAV.'}
         {allDemo && (
           <button onClick={() => replace([])} disabled={busy}>

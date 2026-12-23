@@ -2,8 +2,11 @@ import { sampleRate, minSeconds } from './offset'
 import { scene, samplePair } from './samples'
 
 export type Clip = { id: string; name: string; source: File | Float32Array }
-export const maxSeconds = 30
-export const maxMiB = 32
+export const maxSeconds = 600
+export const maxMiB = 1024
+export const bufferMiB = 32
+export const streamClip = (file: File, seconds: number) =>
+  file.size > bufferMiB * 1024 ** 2 || seconds > 30
 export const makeClip = (source: File | Float32Array, name: string): Clip => ({
   id: crypto.randomUUID(),
   source,
@@ -30,11 +33,11 @@ export function demoClips() {
 
 export async function decode(source: Clip['source']) {
   if (!(source instanceof File)) return source.slice()
-  if (source.size > maxMiB * 1024 ** 2) throw new Error('Exceeds 32 MiB')
+  if (source.size > bufferMiB * 1024 ** 2) throw new Error('Streaming decoder unavailable')
   const context = new OfflineAudioContext(1, 1, sampleRate)
   const audio = await context.decodeAudioData(await source.arrayBuffer())
   if (audio.duration < minSeconds || audio.duration > maxSeconds)
-    throw new Error('Use 3–30 seconds of audio')
+    throw new Error('Use 3 s–10 min of audio')
   const mono = new Float32Array(audio.length)
   let strongest = 0,
     power = 0

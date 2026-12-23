@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type Clip, maxMiB, maxSeconds } from '../audio/clips'
 import { minSeconds, sampleRate } from '../audio/offset'
 import { createExtractor, extract } from '../audio/extract'
@@ -11,6 +11,7 @@ export type MediaInfo = {
   audio?: boolean
   failed?: boolean
   peaks?: Float32Array
+  pcm?: Float32Array
   progress?: number
   extractionError?: string
 }
@@ -25,9 +26,9 @@ export function videoFile(source: Clip['source']) {
 
 export function syncWarning(source: Clip['source'], info?: MediaInfo) {
   if (info?.audio === false) return 'No audio track'
-  if (source instanceof File && source.size > maxMiB * 1024 ** 2) return 'Over 32 MiB'
+  if (source instanceof File && source.size > maxMiB * 1024 ** 2) return 'Over 1 GiB'
   if (info?.duration != null && (info.duration < minSeconds || info.duration > maxSeconds))
-    return 'Outside 3–30 s'
+    return 'Outside 3 s–10 min'
   return ''
 }
 
@@ -107,6 +108,9 @@ function inspect(file: File, signal: AbortSignal): Promise<MediaInfo> {
 
 export function useMediaInfo(clips: Clip[]) {
   const [details, setDetails] = useState<Record<string, MediaInfo>>({})
+  // Sync may begin before inspection finishes. Wait for the same worker
+  // instead of reading large camera files twice.
+  const pending = useRef(new Map<string, Promise<MediaInfo | undefined>>())
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -114,11 +118,19 @@ export function useMediaInfo(clips: Clip[]) {
     setDetails((old) => Object.fromEntries(Object.entries(old).filter(([id]) => ids.has(id))))
     if (!clips.length) return
     const worker = createExtractor()
+    const finish = new Map<string, (info?: MediaInfo) => void>()
+    for (const { id } of clips) {
+      if (details[id]?.peaks || details[id]?.extractionError) continue
+      pending.current.set(id, new Promise((resolve) => finish.set(id, resolve)))
+    }
     async function read() {
       for (const { id, source } of clips) {
         if (details[id]?.peaks || details[id]?.extractionError) continue
         const update = (info: MediaInfo) => {
-          if (!signal.aborted) setDetails((old) => ({ ...old, [id]: info }))
+          if (signal.aborted) return
+          if (info.peaks || info.extractionError || syncWarning(source, info))
+            finish.get(id)?.(info)
+          setDetails((old) => ({ ...old, [id]: info }))
         }
         const info =
           details[id] ??
@@ -137,6 +149,7 @@ export function useMediaInfo(clips: Clip[]) {
             audio: true,
             duration: info.duration ?? result.seconds,
             peaks: result.peaks,
+            pcm: result.pcm,
             progress: undefined,
           })
         } else if ('error' in result) {
@@ -153,8 +166,10 @@ export function useMediaInfo(clips: Clip[]) {
     void read()
     return () => {
       controller.abort()
+      finish.forEach((resolve) => resolve())
+      pending.current.clear()
       worker.terminate()
     }
   }, [clips])
-  return details
+  return { metadata: details, ready: (id: string) => pending.current.get(id) ?? details[id] }
 }

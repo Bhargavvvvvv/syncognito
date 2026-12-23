@@ -37,7 +37,8 @@ export class Transport {
     // Unlock the device during the opening gesture, before decoding files.
     void this.context.resume().catch(() => {})
     for (const cue of this.timeline.cues) {
-      const { source, id } = cue.clip
+      const { id } = cue.clip
+      const source = cue.pcm ?? cue.clip.source
       try {
         let audio: AudioBuffer
         if (source instanceof File) {
@@ -189,11 +190,17 @@ export class Transport {
       const target = Math.min(offset, video.duration)
       const drift = target - video.currentTime
       if (!run && !video.paused) video.pause()
-      if ((force && drift !== 0) || (!video.seeking && Math.abs(drift) > (run ? 0.1 : 0.01))) {
+      // Decoding a long GOP after a seek can itself take hundreds of ms
+      // with many cameras. A second seek would discard those decoded frames.
+      // Let the muted follower catch up before considering another jump.
+      const distance = Math.abs(drift)
+      if ((force && distance > 0.001) || (!video.seeking && distance > (run ? 0.75 : 0.01))) {
         video.currentTime = target
         video.playbackRate = 1
-      } else if (run) {
-        const rate = Math.abs(drift) > 0.025 ? 1 + Math.sign(drift) * 0.05 : 1
+      } else if (run && !video.seeking) {
+        const correction =
+          distance > 0.2 ? 0.5 : distance > 0.075 ? 0.2 : distance > 0.02 ? 0.05 : 0
+        const rate = 1 + Math.sign(drift) * correction
         if (video.playbackRate !== rate) video.playbackRate = rate
       }
       if (run && video.paused) {

@@ -50,7 +50,7 @@ test('mixed imports, four-player preview, navigation and cleanup', async ({ page
   await page.goto('/')
   await page.locator('input[type=file]').setInputFiles(clips)
   await expect(page.getByText('No audio track', { exact: true })).toBeVisible()
-  await expect(page.getByText('Outside 3–30 s')).toBeVisible()
+  await expect(page.getByText(/Outside 3/)).toHaveCount(0)
   await expect(page.locator('.track-icon img')).toHaveCount(2)
   await expect(page.locator('.row .wave')).toHaveCount(4)
   await expect(page.getByRole('slider', { name: 'Seek long.wav' })).toBeVisible()

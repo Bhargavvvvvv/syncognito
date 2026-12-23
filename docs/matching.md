@@ -16,7 +16,9 @@ Closing the preview releases its temporary media URLs. Preview supports longer f
 
 ## Aligning a batch
 
-**Sync clips** decodes each eligible file to 8 kHz mono. If combining channels nearly cancels the sound, it uses the loudest channel. A worker compares every pair once and releases the audio when the run finishes or is cancelled.
+**Sync clips** compares 8 kHz mono audio. For files over 30 seconds or 32 MiB, the waveform worker also builds a compact mono copy as it reads audio packets. Sync waits for that work and reuses the result on retries. In isolated browsers the two workers can share the same samples. Each minute of cached audio costs about 1.83 MiB per track. Removing clips or clearing the session releases the cache.
+
+The matcher compares every pair once. It uses an FFT to calculate all candidate delays together and reuses each recording’s spectrum across comparisons. Cancelling stops the matcher while waveform extraction continues.
 
 **Auto** picks the largest connected group, then the recording with the most strong matches in that group. Ties favor longer recordings, then import order. Choose a specific reference to keep that clip at zero or explore a different group. A negative start means the recording began earlier.
 
@@ -50,7 +52,7 @@ Edits apply to playback immediately and stay when you close the editor. Syncing 
 
 **Play synced** opens all placed clips together. A negative start plays before zero. Click a waveform or scrub the ruler to seek. With the ruler focused, press **Space** to play or pause and **←** or **→** to seek 100 ms. Hold **Shift** to seek one second. Each speaker button mutes one track. The master mute preserves those choices.
 
-The [player](../src/media/transport.ts) decodes audio from the original files for the mix. It schedules every track against one Web Audio clock and reschedules from the new position after a seek. Muted video elements follow that clock, adjusting their speed slightly or seeking when they drift. A slow video decoder may drop frames. Available memory and decoder capacity limit how many clips a device can play smoothly.
+The [player](../src/media/transport.ts) uses the cached 8 kHz mono audio for large clips and decodes shorter clips at playback quality. Individual previews and media exports keep the original files. It schedules every track against one Web Audio clock and reschedules from the new position after a seek. Muted video elements follow that clock, temporarily changing speed to catch up after decoding delays. They seek on explicit jumps or when more than 750 ms behind or ahead. A slow video decoder may drop frames. Available memory and decoder capacity limit how many clips a device can play smoothly.
 
 Switching tabs pauses the mix. Closing the player stops playback and releases the audio context and video URLs.
 
@@ -73,10 +75,10 @@ The result is a layered sequence. Each camera keeps its audio, and standalone mi
 
 ## Assumptions and limits
 
-- Each clip needs 3–30 seconds of browser-decodable audio and a file size of at most 32 MiB. Duration is checked after decoding. Large batches still depend on device memory. Doubling the batch size roughly quadruples the number of comparisons.
+- Each clip needs 3 seconds to 10 minutes of browser-decodable audio and a file size of at most 1 GiB. Files over 32 MiB or 60 seconds require a streaming decoder for the audio codec. Large batches still depend on device memory. Doubling the batch size roughly quadruples the number of comparisons.
 - Each pair needs at least 3 seconds of shared audio or one third of the shorter clip, whichever is longer.
 - Offsets use a 0.125 ms sample grid. Actual accuracy depends on the shared sound. Errors can accumulate through indirect matches.
-- Repeating music, silence, different microphones and clock drift can cause missed or incorrect matches. The demo and automated tests use generated samples. Accuracy on independent cameras is still unverified.
+- Repeating music, silence, different microphones and clock drift can cause missed or incorrect matches. See [public recording tests and limitations](benchmarks.md) for measured accuracy.
 
 ## Checks
 

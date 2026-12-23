@@ -11,8 +11,8 @@ const panels = {
         <ol>
           <li>
             <b>Bring the evidence.</b> Preview clips individually or in groups of four. For sync,
-            each needs 3–
-            {maxSeconds} seconds of audio and a file size up to {maxMiB} MiB.
+            each needs 3 seconds to {maxSeconds / 60} minutes of audio and a file size up to{' '}
+            {maxMiB / 1024} GiB. Large files need a compatible streaming decoder.
           </li>
           <li>
             <b>Listen in.</b> Drag a waveform in the clip list to seek. Press Space to play or pause

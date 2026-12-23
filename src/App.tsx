@@ -76,7 +76,7 @@ function App() {
                 </button>
               </div>
               <small>
-                Sync limits · 3–{maxSeconds} sec · {maxMiB} MiB per clip
+                Sync limits · 3 sec–{maxSeconds / 60} min · {maxMiB / 1024} GiB per clip
               </small>
             </section>
           </div>
