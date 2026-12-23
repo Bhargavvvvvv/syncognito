@@ -1,7 +1,19 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { AudioLines, Check, Play, Maximize2, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
+import {
+  TriangleAlert,
+  AudioLines,
+  Check,
+  Play,
+  Maximize2,
+  LayoutGrid,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
 import type { useSession, Analysis } from './useSession'
 import type { Cue } from './media/timeline'
+import { Confidence, Evidence, needsReview } from './Confidence'
+import type { Assessment } from './audio/session'
 import type { Clip } from './audio/clips'
 import { timeline } from './media/timeline'
 import { SyncedPlayer } from './media/SyncedPlayer'
@@ -18,6 +30,8 @@ function TrackRow({
   index,
   data,
   placement,
+  check,
+  inspect,
   phase,
   finished,
   busy,
@@ -31,6 +45,8 @@ function TrackRow({
   index: number
   data?: Analysis
   placement?: Cue
+  check?: Assessment
+  inspect: () => void
   phase?: string
   finished: boolean
   busy: boolean
@@ -99,6 +115,7 @@ function TrackRow({
           )}
         </div>
       )}
+      {finished && <Confidence check={check} name={name} cue={placement} open={inspect} />}
       <span
         className={
           'status ' +
@@ -129,8 +146,10 @@ export function Workspace({
 }) {
   const { clips, job, analysis, result, preferred, notice, replace, choose, sync, stop } = session
   const info = session.metadata
-  const { history, edit } = session
-  type PreviewMode = number | 'grid' | { autoplay: boolean; include: true | Set<string> }
+  const { history, edit, report } = session
+  const [detail, setDetail] = useState<string | null>(null)
+  type PreviewMode =
+    number | 'grid' | { autoplay: boolean; include: true | Set<string>; selected?: string }
   const [preview, setPreview] = useState<PreviewMode | null>(null)
   function openPreview(value: PreviewMode) {
     document.querySelectorAll<HTMLAudioElement>('audio.audition').forEach((el) => el.pause())
@@ -141,6 +160,15 @@ export function Workspace({
     [clips, analysis, result, history],
   )
   const placed = new Map(aligned.cues.map((c) => [c.clip.id, c]))
+  const flagged = clips.filter(({ id }) => report[id] && needsReview(report[id], placed.get(id)))
+  const inspected = clips.find((c) => c.id === detail && report[c.id])
+  const nextFlag = flagged.length
+    ? flagged[(flagged.findIndex((c) => c.id === detail) + 1) % flagged.length]
+    : undefined
+  function inspect(id: string) {
+    document.querySelectorAll<HTMLAudioElement>('audio.audition').forEach((el) => el.pause())
+    setDetail(id)
+  }
   const player = preview && typeof preview === 'object' ? preview : null
   const tracks = useMemo(
     () => (player ? timeline(clips, analysis, result, history.current, player.include) : null),
@@ -173,6 +201,10 @@ export function Workspace({
               <>
                 Listening <em>closely…</em>
               </>
+            ) : matched && flagged.length ? (
+              <>
+                Check the <em>clues.</em>
+              </>
             ) : matched === count ? (
               <>
                 Case <em>closed.</em>
@@ -187,9 +219,17 @@ export function Workspace({
               </>
             )}
           </h1>
-          <p className="summary" role="status">
-            {!!matched && <Check size={17} />} {summary}
-          </p>
+          <div className="summary-line">
+            <p className="summary" role="status">
+              {!!matched && !flagged.length && <Check size={17} />} {summary}
+            </p>
+            {flagged.length > 0 && (
+              <button className="review-flags" onClick={() => inspect(flagged[0].id)}>
+                <TriangleAlert size={15} />
+                {flagged.length} to review
+              </button>
+            )}
+          </div>
         </div>
         <div className="tools">
           <button
@@ -211,7 +251,10 @@ export function Workspace({
           </button>
         </div>
       </div>
-      <section className={'queue' + (span ? ' aligned' : '')} aria-label="Clip queue">
+      <section
+        className={'queue' + (span ? ' aligned' : '') + (result ? ' scored' : '')}
+        aria-label="Clip queue"
+      >
         <div className="columns" aria-hidden="true">
           <span>
             {allDemo ? 'Demo clips' : 'Clips'} ({count})
@@ -225,6 +268,7 @@ export function Workspace({
           ) : (
             <span className="wave-label">Audio waveform</span>
           )}
+          {result && <span className="confidence-title">Confidence</span>}
           <span>{span ? 'Offset' : 'Status'}</span>
         </div>
         <div className="rows">
@@ -237,6 +281,8 @@ export function Workspace({
               index={i}
               data={analysis[clip.id]}
               placement={placed.get(clip.id)}
+              check={report[clip.id]}
+              inspect={() => inspect(clip.id)}
               phase={job?.current === clip.id ? job.phase : undefined}
               finished={!!result}
               busy={busy}
@@ -293,12 +339,28 @@ export function Workspace({
           )}
         </div>
       </section>
+      {inspected && (
+        <Evidence
+          key={inspected.id}
+          clip={inspected}
+          cue={placed.get(inspected.id)}
+          check={report[inspected.id]}
+          peer={clips.find((c) => c.id === report[inspected.id].peer)}
+          close={() => setDetail(null)}
+          next={nextFlag && nextFlag.id !== inspected.id ? () => setDetail(nextFlag.id) : undefined}
+          edit={() => {
+            setDetail(null)
+            openPreview({ autoplay: false, include: true, selected: inspected.id })
+          }}
+        />
+      )}
       {player && tracks && tracks.cues.length > 0 && (
         <SyncedPlayer
           timeline={tracks}
           info={info}
           close={() => setPreview(null)}
           autoplay={player.autoplay}
+          selected={player.selected}
           history={history}
           edit={edit}
         />

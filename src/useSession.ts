@@ -2,7 +2,7 @@ import { useReducer, useEffect, useRef, useState } from 'react'
 import { decode, type Clip } from './audio/clips'
 import { editHistory, initialHistory } from './media/edits'
 import { useMediaInfo, syncWarning } from './media/metadata'
-import type { Alignment } from './audio/session'
+import type { Alignment, Report } from './audio/session'
 import { sampleRate } from './audio/offset'
 import type { Request, Reply } from './audio/worker'
 
@@ -16,6 +16,7 @@ export function useSession() {
   const [preferred, setPreferred] = useState('')
   const [analysis, setAnalysis] = useState<Record<string, Analysis>>({})
   const [result, setResult] = useState<Alignment | null>(null)
+  const [report, setReport] = useState<Report>({})
   const [job, setJob] = useState<Job | null>(null)
   const [notice, setNotice] = useState('')
   const active = useRef<Worker | null>(null)
@@ -31,6 +32,7 @@ export function useSession() {
     stop()
     setAnalysis({})
     setResult(null)
+    setReport({})
     edit({ type: 'clear' })
   }
   function replace(next: Clip[]) {
@@ -58,6 +60,7 @@ export function useSession() {
         if (active.current !== worker) return
         if (data.type === 'matching') setJob({ current: data.id, phase: 'Matching' })
         else {
+          setReport(data.report)
           setResult(data.placements)
           stop()
         }
@@ -102,6 +105,7 @@ export function useSession() {
     preferred,
     analysis,
     result,
+    report,
     history,
     edit,
     job,

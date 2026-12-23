@@ -16,13 +16,24 @@ Closing the preview releases its temporary media URLs. Preview supports longer f
 
 ## Aligning a batch
 
-Selecting **Sync clips** decodes each eligible file to 8 kHz mono for comparison in a separate worker. The worker releases its audio when the run finishes or is cancelled.
+**Sync clips** decodes each eligible file to 8 kHz mono. If combining channels nearly cancels the sound, it uses the loudest channel. A worker compares every pair once and releases the audio when the run finishes or is cancelled.
 
-**Auto** tries the longest readable clip first. If nothing matches it, the next longest clip gets a turn. Selecting a specific reference keeps that clip at zero. A negative offset means the recording started earlier.
+**Auto** picks the largest connected group, then the recording with the most strong matches in that group. Ties favor longer recordings, then import order. Choose a specific reference to keep that clip at zero or explore a different group. A negative start means the recording began earlier.
 
-The [session matcher](../src/audio/session.ts) compares unplaced clips to the reference, then tries the remaining clips against newly matched recordings. If B starts 2 seconds after A and C starts 3 seconds after B, C starts 5 seconds after A. This works even if A and C never overlap.
+The [session matcher](../src/audio/session.ts) compares direct matches with routes through other clips. If B starts 2 seconds after A and C starts 3 seconds after B, C starts 5 seconds after A, even if A and C never overlap. The matcher favors paths with a higher product of link scores. Extra steps reduce the score, and contradictory evidence from other recordings can lower a link’s ranking.
 
-One run shows one connected group. Choose another reference to explore a separate group. A clip marked **No match** has no clear connection to the selected group. A read error means that the file could not be decoded or exceeded the sync limits.
+## Reading confidence
+
+Select any score for the comparison clip, overlap, timing spread and number of agreeing clips. Use **Next flag** to move between questionable results and **Edit timing** to jump to that track.
+
+The [pair estimator](../src/audio/offset.ts) compares loudness in 10 ms windows using normalized cross-correlation. It rejects weak peaks and close rivals, then searches within ±50 ms of the best offset in five sections of shared audio. Each section is checked using a passage audible in both clips. Sections dominated by a one-sided dropout are skipped. At least two sections must confirm a match. Their median delay sets the start.
+
+The 0–100 score measures evidence strength. It combines waveform similarity (45%), loudness correlation (20%), confirmed sections (20%) and separation from competing offsets (15%). The reference gets its strongest pair score. Indirect scores are capped by the weakest step and reduced by 2% per extra link. A score of 90 does not imply 90% accuracy.
+
+- Amber flags call out scores below 70, chains of three or more links and manual moves over 8 ms. Scores always refer to the automatic result.
+- Strong warnings include a delay spread over 6 ms across sections or a comparison scoring at least 55 that disagrees with the timeline by more than 8 ms. Check both ends of those clips. Syncognito adjusts starts and leaves playback duration unchanged.
+- Fewer than four confirmed sections, under 3.5 seconds of overlap or a weak peak also lower confidence.
+- **0/100** means no accepted path to the reference. Silence, repeated sounds, unrelated audio and separate groups can all cause this. A dash means the file could not be scored. Check the file error alongside it.
 
 ## Editing timing
 
@@ -45,9 +56,9 @@ Switching tabs pauses the mix. Closing the player stops playback and releases th
 
 ## Assumptions and limits
 
-- Each clip needs 3–30 seconds of browser-decodable audio and a file size of at most 32 MiB. Duration is checked after decoding. Large batches still depend on device memory. Unrelated clips can require a quadratic number of comparisons.
-- The [pair estimator](../src/audio/offset.ts) compares 10 ms RMS loudness windows using normalized cross-correlation. It needs at least 3 seconds of shared audio or one third of the shorter clip, whichever is longer.
-- It rejects weak and ambiguous peaks, then checks the original waveforms within ±20 ms of the best candidate. It uses the first accepted path between recordings. Errors can accumulate through indirect matches.
+- Each clip needs 3–30 seconds of browser-decodable audio and a file size of at most 32 MiB. Duration is checked after decoding. Large batches still depend on device memory. Doubling the batch size roughly quadruples the number of comparisons.
+- Each pair needs at least 3 seconds of shared audio or one third of the shorter clip, whichever is longer.
+- Offsets use a 0.125 ms sample grid. Actual accuracy depends on the shared sound. Errors can accumulate through indirect matches.
 - Repeating music, silence, different microphones and clock drift can cause missed or incorrect matches. The demo and automated tests use generated samples. Accuracy on independent cameras is still unverified.
 
 ## Checks

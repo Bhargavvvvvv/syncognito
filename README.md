@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Drop in recordings and choose **Sync clips**, or select **Try demo**. Open **Edit timing** to zoom, drag tracks or nudge by 1 ms. **Play synced** plays the result on one timeline.
+Choose **Try demo** or drop in recordings and hit **Sync clips**. Click a confidence score to see why a track was flagged. Use **Edit timing** to nudge it by 1 ms, then **Play synced** to check the mix.
 
 **Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback depends on browser codecs and device resources.
 

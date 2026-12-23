@@ -19,12 +19,17 @@ const panels = {
             and use the arrow keys to step through the audio. The download icon saves a WAV.
           </li>
           <li>
-            <b>Find the overlap.</b> Select <b>Sync clips</b>. Auto tries the longest recording
-            first. Pick a reference yourself if you want a specific clip to start at zero.
+            <b>Find the overlap.</b> Select <b>Sync clips</b>. Auto picks a well-connected recording
+            in the largest group. Pick a reference yourself if you want a specific clip to start at
+            zero.
           </li>
           <li>
             <b>Read the offsets.</b> A plus means the clip starts later than the reference. A minus
             means it starts earlier. Recordings can also match through other clips.
+          </li>
+          <li>
+            <b>Check the clues.</b> Select a confidence score to see which sounds line up. Amber
+            flags mark timing worth a second listen.
           </li>
           <li>
             <b>Fine-tune.</b> Open <b>Edit timing</b> after sync. Drag a track, zoom with + or −, or

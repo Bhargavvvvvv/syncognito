@@ -21,6 +21,7 @@ type Props = {
   edit: Dispatch<Edit>
   history: History
   autoplay: boolean
+  selected?: string
   info: Record<string, MediaInfo>
   close: () => void
 }
@@ -73,7 +74,7 @@ const Camera = memo(function Camera({
   )
 })
 
-export function SyncedPlayer({ timeline, info, close, autoplay, history, edit }: Props) {
+export function SyncedPlayer({ timeline, info, close, autoplay, history, edit, selected }: Props) {
   const { cues, first, last } = timeline
   const [initial] = useState(timeline)
   const cameras = cues.filter(({ clip }) => info[clip.id]?.video ?? videoFile(clip.source))
@@ -265,6 +266,7 @@ export function SyncedPlayer({ timeline, info, close, autoplay, history, edit }:
         </button>
       </div>
       <TimelineEditor
+        initialSelection={selected}
         timeline={timeline}
         time={time}
         playing={playing}

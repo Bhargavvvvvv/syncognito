@@ -25,6 +25,7 @@ import { Bars } from './Waveform'
 import './editor.css'
 
 type Props = {
+  initialSelection?: string
   timeline: Timeline
   history: History
   edit: Dispatch<Edit>
@@ -96,6 +97,7 @@ function StartField({
 }
 
 export function TimelineEditor({
+  initialSelection,
   timeline,
   history,
   edit,
@@ -113,7 +115,9 @@ export function TimelineEditor({
   const [pan, setPan] = useState(0)
   const [zoom, setZoom] = useState(1)
   const [selected, setSelected] = useState(
-    () => (cues.find((c) => c.unplaced) ?? cues.find((c) => !c.reference) ?? cues[0]).clip.id,
+    () =>
+      initialSelection ??
+      (cues.find((c) => c.unplaced) ?? cues.find((c) => !c.reference) ?? cues[0]).clip.id,
   )
   const current = cues.find((c) => c.clip.id === selected) ?? cues[0]
   const scroll = useRef<HTMLDivElement>(null)
@@ -131,10 +135,18 @@ export function TimelineEditor({
 
   useLayoutEffect(() => {
     const box = scroll.current!
+    // Wait until the parent dialog is open before revealing a flagged track.
+    const frame = requestAnimationFrame(() => {
+      if (initialSelection)
+        box.querySelector('[data-selected=true]')?.scrollIntoView({ block: 'nearest' })
+    })
     const resize = new ResizeObserver(() => updatePan(box))
     resize.observe(box)
-    return () => resize.disconnect()
-  }, [])
+    return () => {
+      cancelAnimationFrame(frame)
+      resize.disconnect()
+    }
+  }, [initialSelection])
 
   // Keep the playhead visible as the scale changes. In playback, advance the
   // window only when the playhead reaches an edge so the tracks stay legible.
