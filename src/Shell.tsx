@@ -10,7 +10,8 @@ const panels = {
       <>
         <ol>
           <li>
-            <b>Bring the evidence.</b> Pick two or more clips of the same event. Each needs 3–
+            <b>Bring the evidence.</b> Preview clips individually or in groups of four. For sync,
+            each needs 3–
             {maxSeconds} seconds of audio and a file size up to {maxMiB} MiB.
           </li>
           <li>
@@ -28,8 +29,8 @@ const panels = {
           clips.
         </p>
         <p>
-          WAV works best. Video support depends on your browser. This preview shows timings and
-          waveforms only.
+          WAV works best. Video support depends on your browser. Preview plays the original files
+          from their own start times. Sync offsets appear in the clip list.
         </p>
       </>
     ),

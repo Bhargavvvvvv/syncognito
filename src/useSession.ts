@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { decode, type Clip } from './audio/clips'
+import { useMediaInfo, syncWarning } from './media/metadata'
 import { waveform, type Alignment } from './audio/session'
 import { sampleRate } from './audio/offset'
 import type { Request, Reply } from './audio/worker'
@@ -9,6 +10,7 @@ type Job = { current: string; phase: 'Reading' | 'Matching' }
 
 export function useSession() {
   const [clips, setClips] = useState<Clip[]>([])
+  const metadata = useMediaInfo(clips)
   const [preferred, setPreferred] = useState('')
   const [analysis, setAnalysis] = useState<Record<string, Analysis>>({})
   const [result, setResult] = useState<Alignment | null>(null)
@@ -65,6 +67,8 @@ export function useSession() {
         setJob({ current: id, phase: 'Reading' })
         let audio
         try {
+          const warning = syncWarning(clip.source, metadata[id])
+          if (warning) throw new Error(warning)
           audio = await decode(clip.source)
         } catch (error) {
           if (active.current !== worker) return
@@ -89,5 +93,5 @@ export function useSession() {
       stop('Could not start the sync worker. Reload and try again.')
     }
   }
-  return { clips, preferred, analysis, result, job, notice, replace, choose, sync, stop }
+  return { clips, metadata, preferred, analysis, result, job, notice, replace, choose, sync, stop }
 }

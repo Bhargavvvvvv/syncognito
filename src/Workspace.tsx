@@ -1,8 +1,10 @@
-import { memo, type CSSProperties } from 'react'
-import { AudioLines, Check, FileAudio2, FileVideo2, Plus, Trash2, X } from 'lucide-react'
+import { memo, useState, type CSSProperties } from 'react'
+import { AudioLines, Check, Play, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
 import type { useSession, Analysis } from './useSession'
 import type { Alignment, Placement } from './audio/session'
 import type { Clip } from './audio/clips'
+import { Preview } from './media/Preview'
+import { describe, syncWarning, type MediaInfo } from './media/metadata'
 
 type Session = ReturnType<typeof useSession>
 function bounds(result: Alignment | null, analysis: Record<string, Analysis>) {
@@ -48,6 +50,8 @@ const Wave = memo(function Wave({
 
 function TrackRow({
   clip,
+  info,
+  preview,
   index,
   data,
   placement,
@@ -59,6 +63,8 @@ function TrackRow({
   span,
 }: {
   clip: Clip
+  info?: MediaInfo
+  preview: () => void
   index: number
   data?: Analysis
   placement?: Placement
@@ -70,15 +76,19 @@ function TrackRow({
   span: number
 }) {
   const { name, source } = clip
-  const Icon = source instanceof File && source.type.startsWith('video') ? FileVideo2 : FileAudio2
+  const warning = syncWarning(source, info)
   const audio = data && 'duration' in data ? data : null
-  const error = data && 'error' in data ? data.error : ''
+  const error = data && 'error' in data ? warning || data.error : ''
   const size = audio
     ? audio.duration.toFixed(2) + ' s'
     : source instanceof File
       ? (source.size / 1024 ** 2).toFixed(2) + ' MiB'
       : 'Demo'
-  let status = phase ? phase + '…' : audio ? 'Ready' : 'Queued'
+  let status = phase
+    ? phase + '…'
+    : audio
+      ? 'Ready'
+      : warning || (info?.failed ? 'Cannot preview' : 'Queued')
   if (finished) status = 'No match'
   if (placement)
     status =
@@ -87,14 +97,22 @@ function TrackRow({
         : (placement.seconds > 0 ? '+' : '') + placement.seconds.toFixed(4) + ' s'
   return (
     <div className="row" style={{ '--track': 'var(--track-' + (index % 4) + ')' } as CSSProperties}>
-      <span className="track-icon">
-        <Icon size={19} />
-      </span>
+      <button
+        className="track-icon"
+        onClick={preview}
+        aria-label={'Preview ' + name}
+        title={'Preview ' + name}
+      >
+        {info?.thumbnail && <img src={info.thumbnail} alt="" />}
+        <Play size={16} fill="currentColor" />
+      </button>
       <div className="clip-label">
         <span className="truncate" title={name}>
           {name}
         </span>
-        <small>{size}</small>
+        <small className="truncate" title={describe(info)}>
+          {info && !info.failed ? describe(info, false) : size}
+        </small>
       </div>
       {span > 0 &&
         (placement && audio ? (
@@ -106,7 +124,12 @@ function TrackRow({
         ) : (
           <div className="gap" aria-hidden="true" />
         ))}
-      <span className={'status ' + (error ? 'bad' : placement ? 'good' : '')}>
+      <span
+        className={
+          'status ' +
+          (error || (!placement && (warning || info?.failed)) ? 'bad' : placement ? 'good' : '')
+        }
+      >
         {error || status}
       </span>
       <button className="icon" disabled={busy} aria-label={'Remove ' + name} onClick={remove}>
@@ -126,6 +149,8 @@ export function Workspace({
   dragging: boolean
 }) {
   const { clips, job, analysis, result, preferred, notice, replace, choose, sync, stop } = session
+  const info = session.metadata
+  const [preview, setPreview] = useState<number | 'grid' | null>(null)
   const { first, span } = bounds(result, analysis)
   const count = clips.length
   const matched = Object.keys(result ?? {}).length
@@ -141,7 +166,7 @@ export function Workspace({
           : 'No clear match. Try clips with more shared sound.'
         : count === 1
           ? 'Add another clip to sync.'
-          : count + ' clips ready')
+          : count + ' clips imported')
   const allDemo = clips.every((c) => !(c.source instanceof File))
   return (
     <div className="workspace">
@@ -180,6 +205,10 @@ export function Workspace({
           >
             <Trash2 size={18} />
           </button>
+          <button className="secondary" onClick={() => setPreview('grid')}>
+            <LayoutGrid size={17} />
+            Preview
+          </button>
           <button className="secondary" onClick={browse} disabled={busy}>
             <Plus size={18} />
             Add clips
@@ -205,6 +234,8 @@ export function Workspace({
             <TrackRow
               key={clip.id}
               clip={clip}
+              info={info[clip.id]}
+              preview={() => setPreview(i)}
               index={i}
               data={analysis[clip.id]}
               placement={result?.[clip.id]}
@@ -242,12 +273,21 @@ export function Workspace({
           )}
         </div>
       </section>
+      {preview !== null && (
+        <Preview
+          clips={clips}
+          initial={preview}
+          close={() => setPreview(null)}
+          info={info}
+          analysis={analysis}
+        />
+      )}
       <div className="hint">
         {dragging
           ? 'Release to add more clips'
           : matched
             ? 'Offsets show when each clip starts relative to the reference.'
-            : 'Drop more files here · 3–30 seconds and up to 32 MiB per clip'}
+            : 'Drop more files here · Sync needs 3–30 seconds of audio and up to 32 MiB per clip'}
         {allDemo && (
           <button onClick={() => replace([])} disabled={busy}>
             Exit demo

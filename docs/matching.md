@@ -2,6 +2,14 @@
 
 The browser reads one file at a time, mixes its audio to mono at 8 kHz, and transfers the samples to a worker. The UI keeps the original files in memory and draws compact waveforms. The worker releases its audio when the run finishes or is cancelled. Refreshing clears the session.
 
+## Previewing files
+
+Import as many clips as your device can handle. The browser reads metadata and captures small thumbnails one at a time. For common video containers, Mediabunny checks for an audio track. A video without one can still play.
+
+Use the play icon on a row for a single recording or **Preview** to browse groups of four. **Play together** starts the current group at zero and unmutes the first available audio track. Use the individual players to seek or change volume. These are original recordings. Group playback does not apply the estimated offsets or guarantee frame-accurate timing.
+
+Closing the preview releases its temporary media URLs. Preview supports longer files than sync, depending on browser codecs and device resources.
+
 ## Aligning a batch
 
 **Auto** tries the longest readable clip first. If nothing matches it, the next longest clip gets a turn. Selecting a specific reference keeps that clip at zero. A negative offset means the recording started earlier.
@@ -27,6 +35,6 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-The first command checks formatting, lint, unit tests, TypeScript and the production build. Browser tests exercise the production preview. Set `CHROME_BIN` to an installed Chromium-compatible browser to skip the download.
+The first command checks formatting, lint, unit tests, TypeScript and the production build. Browser tests exercise the production preview and require FFmpeg on your PATH to generate small test videos. The app itself runs without FFmpeg. Set `CHROME_BIN` to an installed Chromium-compatible browser to skip the download.
 
 The static build lives in `dist/`. The preview reads the isolation and content security headers from [public/_headers](../public/_headers). The GitHub workflow runs checks only.

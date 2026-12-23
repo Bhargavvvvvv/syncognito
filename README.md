@@ -13,8 +13,8 @@ npm ci
 npm run dev
 ```
 
-Open the local URL and select **Try demo** for four generated tracks, or add your own clips and select **Sync clips**.
+Drop in audio and video files, or select **Try demo**. Play one clip from its row or open **Preview** to compare up to four at once. **Sync clips** calculates offsets.
 
-**Early preview** · 3–30 seconds and up to 32 MiB per clip. WAV works best. Video support depends on your browser. Playback and export are still ahead.
+**Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback uses your browser’s codecs and starts from the original files, without sync offsets.
 
 [How matching works](docs/matching.md) · [Run the checks](docs/matching.md#checks)

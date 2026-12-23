@@ -416,11 +416,11 @@ dialog li:before {
   gap: 12px;
   padding: 13px 20px;
   align-items: center;
-  grid-template-columns: 38px minmax(0, 1fr) 163px 38px;
+  grid-template-columns: 64px minmax(0, 1fr) 163px 38px;
   border-bottom: 1px solid var(--line);
 }
 .aligned :is(.columns, .row) {
-  grid-template-columns: 38px minmax(105px, 1fr) minmax(0, 2.6fr) 135px 38px;
+  grid-template-columns: 64px minmax(105px, 1fr) minmax(0, 2.6fr) 135px 38px;
 }
 .columns {
   font-size: 11px;
@@ -443,13 +443,30 @@ dialog li:before {
   font-size: 10px;
 }
 .track-icon {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
+  width: 64px;
+  height: 40px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   color: var(--track);
   background: color-mix(in srgb, var(--track) 10%, transparent);
   border-radius: 11px;
+}
+.track-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  filter: brightness(0.7);
+}
+.track-icon img + svg {
+  color: white;
+  filter: drop-shadow(0 1px 3px #000);
+}
+.track-icon:hover {
+  box-shadow: 0 0 0 2px var(--track);
 }
 .clip-label {
   display: grid;
@@ -624,7 +641,7 @@ select {
     border-bottom: 0;
   }
   .queue .row {
-    grid-template-columns: 32px minmax(0, 1fr) minmax(0, 112px) 34px;
+    grid-template-columns: 46px minmax(0, 1fr) minmax(0, 101px) 34px;
     padding: 11px 12px;
     gap: 7px;
   }
@@ -643,7 +660,7 @@ select {
     height: 36px;
   }
   .track-icon {
-    width: 32px;
+    width: 46px;
     height: 36px;
   }
   .settings {
@@ -696,10 +713,10 @@ select {
     max-width: 240px;
   }
   .queue .row {
-    grid-template-columns: 1fr 100px 34px;
+    grid-template-columns: 37px minmax(0, 1fr) 83px 31px;
   }
   .track-icon {
-    display: none;
+    width: 37px;
   }
   .intro h1 {
     font-size: 38px;
@@ -733,5 +750,27 @@ select {
   }
   .actions {
     margin: 17px auto 13px;
+  }
+}
+
+@media (max-width: 540px) {
+  .tools .secondary {
+    padding: 0 12px;
+    min-height: 42px;
+  }
+  .tools {
+    flex-wrap: wrap;
+  }
+  .workspace .clip-label small {
+    font-size: 10px;
+  }
+  .row .status {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 370px) {
+  .tools .secondary {
+    padding: 0 9px;
+    font-size: 13px;
   }
 }
