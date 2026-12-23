@@ -1,7 +1,7 @@
 import { sampleRate } from '../audio/offset'
 import { atTime, type Cue, type Timeline } from './timeline'
 
-type Channel = { cue: Cue; audio: AudioBuffer; gain: GainNode }
+type Channel = { cue: Cue; audio: AudioBuffer; gain: GainNode; source?: AudioBufferSourceNode }
 export type Playback = { time: number; playing: boolean }
 type View = {
   update: (state: Playback) => void
@@ -15,7 +15,6 @@ export class Transport {
   private context = new AudioContext()
   private mix = this.context.createGain()
   private channels: Channel[] = []
-  private sources: AudioBufferSourceNode[] = []
   private frame = 0
   private playing = false
   private closed = false
@@ -34,7 +33,7 @@ export class Transport {
     this.mix.connect(limiter).connect(this.context.destination)
   }
 
-  async prepare() {
+  async prepare(autoplay: boolean) {
     // Unlock the device during the opening gesture, before decoding files.
     void this.context.resume().catch(() => {})
     for (const cue of this.timeline.cues) {
@@ -60,7 +59,7 @@ export class Transport {
       this.view.loaded()
     }
     this.mix.gain.value = this.volume
-    if (this.context.state === 'running' && !document.hidden) this.play()
+    if (autoplay && this.context.state === 'running' && !document.hidden) this.play()
     else this.render(true)
   }
 
@@ -96,16 +95,26 @@ export class Transport {
     if (this.position >= this.timeline.last) this.position = this.timeline.first
     this.playing = true
     this.anchor = this.context.currentTime + 0.025
-    for (const { cue, audio, gain } of this.channels) {
-      const { offset, delay, remaining } = atTime(cue, this.position)
-      if (!remaining || offset >= audio.duration) continue
-      const source = this.context.createBufferSource()
-      source.buffer = audio
-      source.connect(gain)
-      source.start(this.anchor + delay, offset, remaining)
-      this.sources.push(source)
-    }
+    this.channels.forEach((channel) => this.schedule(channel))
     this.render(true)
+  }
+
+  private schedule(channel: Channel) {
+    const { cue, audio, gain } = channel
+    const when = Math.max(this.anchor, this.context.currentTime)
+    const { offset, delay, remaining } = atTime(cue, this.position + (when - this.anchor))
+    if (cue.unplaced || !remaining || offset >= audio.duration) return
+    const source = this.context.createBufferSource()
+    source.buffer = audio
+    source.connect(gain)
+    source.start(when + delay, offset, remaining)
+    channel.source = source
+  }
+
+  private unschedule(channel: Channel) {
+    channel.source?.stop()
+    channel.source?.disconnect()
+    channel.source = undefined
   }
 
   pause() {
@@ -123,6 +132,38 @@ export class Transport {
     else this.render(true)
   }
 
+  // Keep the original clock and all unaffected sources running during a nudge.
+  retime(next: Timeline) {
+    if (this.timeline === next || this.closed) return
+    const time = this.time
+    const atStart = !this.playing && time === this.timeline.first
+    this.timeline = next
+    const byId = new Map(next.cues.map((cue) => [cue.clip.id, cue]))
+    const changed = new Set<string>()
+    for (const channel of this.channels) {
+      const cue = byId.get(channel.cue.clip.id)
+      if (!cue || (cue.start === channel.cue.start && cue.unplaced === channel.cue.unplaced))
+        continue
+      channel.cue = cue
+      changed.add(cue.clip.id)
+    }
+    if (!next.cues.some((cue) => !cue.unplaced)) this.stop()
+    if (!this.playing || time < next.first || time >= next.last) {
+      this.seek(atStart ? next.first : time)
+      return
+    }
+    for (const channel of this.channels) {
+      if (!changed.has(channel.cue.clip.id)) continue
+      this.unschedule(channel)
+      this.schedule(channel)
+    }
+    for (const cue of next.cues) {
+      const video = this.videos.get(cue.clip.id)
+      if (video?.readyState && changed.has(cue.clip.id))
+        video.currentTime = atTime(cue, time).offset
+    }
+  }
+
   // A large video may finish loading after the user has already paused and sought.
   videoReady() {
     if (!this.closed && !this.playing) this.render(true)
@@ -131,11 +172,7 @@ export class Transport {
   private stop() {
     this.playing = false
     cancelAnimationFrame(this.frame)
-    for (const source of this.sources) {
-      source.stop()
-      source.disconnect()
-    }
-    this.sources = []
+    this.channels.forEach((channel) => this.unschedule(channel))
   }
 
   private render(force = false) {
@@ -148,7 +185,7 @@ export class Transport {
       const video = this.videos.get(cue.clip.id)
       if (!video || video.error || !video.readyState || Number.isNaN(video.duration)) continue
       const { active, offset } = atTime(cue, time)
-      const run = this.playing && active && offset < video.duration
+      const run = this.playing && !cue.unplaced && active && offset < video.duration
       const target = Math.min(offset, video.duration)
       const drift = target - video.currentTime
       if (!run && !video.paused) video.pause()

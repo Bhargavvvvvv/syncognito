@@ -1,6 +1,16 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  type Dispatch,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { Pause, Play, SkipBack, Volume2, VolumeX, X } from 'lucide-react'
-import { Bars, clock } from './Waveform'
+import { TimelineEditor } from './TimelineEditor'
+import type { Edit, History } from './edits'
+import { clock } from './Waveform'
 import { videoFile, type MediaInfo } from './metadata'
 import { type Cue, type Timeline } from './timeline'
 import { Transport } from './transport'
@@ -8,6 +18,9 @@ import './synced.css'
 
 type Props = {
   timeline: Timeline
+  edit: Dispatch<Edit>
+  history: History
+  autoplay: boolean
   info: Record<string, MediaInfo>
   close: () => void
 }
@@ -60,8 +73,9 @@ const Camera = memo(function Camera({
   )
 })
 
-export function SyncedPlayer({ timeline, info, close }: Props) {
-  const { cues, first, last, span } = timeline
+export function SyncedPlayer({ timeline, info, close, autoplay, history, edit }: Props) {
+  const { cues, first, last } = timeline
+  const [initial] = useState(timeline)
   const cameras = cues.filter(({ clip }) => info[clip.id]?.video ?? videoFile(clip.source))
   const dialog = useRef<HTMLDialogElement>(null)
   const transport = useRef<Transport | null>(null)
@@ -73,6 +87,7 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
   const [quiet, setQuiet] = useState(false)
   const [{ time, playing }, update] = useState({ time: first, playing: false })
   const ready = !unavailable && loaded === cues.length
+  const playable = cues.some((cue) => !cue.unplaced)
 
   useEffect(() => {
     const el = dialog.current!
@@ -80,7 +95,7 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
     el.focus()
     let player: Transport
     try {
-      player = new Transport(timeline, videos, {
+      player = new Transport(initial, videos, {
         update,
         loaded: () => setLoaded((count) => count + 1),
         failed: (id, kind) => setFailed((old) => ({ ...old, [id]: kind })),
@@ -91,7 +106,7 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
     }
     transport.current = player
     setLoaded(0)
-    void player.prepare().catch(() => {
+    void player.prepare(autoplay).catch(() => {
       if (transport.current === player) setUnavailable(true)
     })
     const hide = () => {
@@ -104,9 +119,32 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
       player.close()
       el.close()
     }
-  }, [timeline, videos])
+  }, [initial, videos, autoplay])
+
+  useLayoutEffect(() => {
+    transport.current?.retime(timeline)
+  }, [timeline])
+
+  // Reset and undo can disable the focused button, moving focus to the
+  // document. Keep history shortcuts working until the editor closes.
+  useEffect(() => {
+    if (!ready) return
+    function shortcut(event: KeyboardEvent) {
+      if (
+        !event.defaultPrevented &&
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === 'z'
+      ) {
+        event.preventDefault()
+        edit({ type: event.shiftKey ? 'redo' : 'undo' })
+      }
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [edit, ready])
 
   function toggle() {
+    if (!playable) return
     if (playing) transport.current?.pause()
     else transport.current?.play()
   }
@@ -115,7 +153,7 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
     transport.current?.mute(id, !muted[id])
     setMuted({ ...muted, [id]: !muted[id] })
   }
-  const position = ((time - first) / span) * 100
+
   return (
     <dialog
       className="synced"
@@ -139,7 +177,15 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
     >
       <div className="preview-head">
         <h2>
-          In <em>sync.</em>
+          {autoplay ? (
+            <>
+              In <em>sync.</em>
+            </>
+          ) : (
+            <>
+              Fine<em>-tune.</em>
+            </>
+          )}
         </h2>
         <small>{cues.length} clips</small>
         <button className="icon" aria-label="Close synced playback" onClick={close}>
@@ -158,13 +204,15 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
               cue={cue}
               videos={videos}
               state={
-                failed[cue.clip.id] === 'video'
-                  ? 'Video unavailable'
-                  : time < cue.start
-                    ? 'Waiting'
-                    : time >= cue.end
-                      ? 'Ended'
-                      : ''
+                cue.unplaced
+                  ? 'Unplaced'
+                  : failed[cue.clip.id] === 'video'
+                    ? 'Video unavailable'
+                    : time < cue.start
+                      ? 'Waiting'
+                      : time >= cue.end
+                        ? 'Ended'
+                        : ''
               }
             />
           ))}
@@ -182,7 +230,7 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
         </button>
         <button
           className="primary"
-          disabled={!ready}
+          disabled={!ready || !playable}
           aria-label={playing ? 'Pause synced clips' : 'Play synced clips'}
           onClick={toggle}
         >
@@ -216,85 +264,20 @@ export function SyncedPlayer({ timeline, info, close }: Props) {
           {quiet ? <VolumeX size={19} /> : <Volume2 size={19} />}
         </button>
       </div>
-      <div className="arrangement">
-        <div className="channel-names">
-          <small>Tracks</small>
-          {cues.map((cue) => {
-            const { id, name } = cue.clip
-            const label = (muted[id] ? 'Unmute ' : 'Mute ') + name
-            return (
-              <div key={id} style={color(cue.index)}>
-                <button
-                  className="icon"
-                  aria-label={label}
-                  title={label}
-                  disabled={!ready || failed[id] === 'audio'}
-                  onClick={() => mute(cue)}
-                >
-                  {muted[id] || failed[id] === 'audio' ? (
-                    <VolumeX size={16} />
-                  ) : (
-                    <Volume2 size={16} />
-                  )}
-                </button>
-                <div>
-                  <strong className="truncate" title={name}>
-                    {name}
-                  </strong>
-                  <small>
-                    {failed[id] === 'audio'
-                      ? 'Audio unavailable'
-                      : cue.reference
-                        ? 'Reference'
-                        : (cue.start > 0 ? '+' : '') + cue.start.toFixed(3) + ' s'}
-                  </small>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        <div className="score">
-          <div className="scale">
-            {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-              <small key={t}>{(first + span * t).toFixed(2)}s</small>
-            ))}
-          </div>
-          {cues.map(({ clip, index, start, end }) => {
-            const peaks = info[clip.id]?.peaks
-            return (
-              <div
-                key={clip.id}
-                className="lane"
-                style={color(index)}
-                data-muted={muted[clip.id] || quiet || failed[clip.id] === 'audio'}
-              >
-                <div
-                  className="signal"
-                  style={{
-                    marginLeft: ((start - first) / span) * 100 + '%',
-                    width: ((end - start) / span) * 100 + '%',
-                  }}
-                >
-                  {peaks && <Bars peaks={peaks} />}
-                </div>
-              </div>
-            )
-          })}
-          {first < 0 && <div className="zero" style={{ left: (-first / span) * 100 + '%' }} />}
-          <div className="needle" style={{ left: position + '%' }} />
-          <input
-            type="range"
-            aria-label="Shared playhead"
-            aria-valuetext={stamp(time)}
-            min={first}
-            max={last}
-            step="0.000125"
-            value={time}
-            disabled={!ready}
-            onChange={(event) => transport.current?.seek(event.currentTarget.valueAsNumber)}
-          />
-        </div>
-      </div>
+      <TimelineEditor
+        timeline={timeline}
+        time={time}
+        playing={playing}
+        ready={ready}
+        info={info}
+        edit={edit}
+        history={history}
+        mute={mute}
+        muted={muted}
+        quiet={quiet}
+        failed={failed}
+        seek={(value) => transport.current?.seek(value)}
+      />
     </dialog>
   )
 }

@@ -21,7 +21,7 @@
   flex: none;
   gap: 10px;
   padding: 0 20px;
-  max-height: 42svh;
+  max-height: min(38svh, max(115px, 92svh - 515px));
   overflow: auto;
   align-content: start;
 }
@@ -34,7 +34,7 @@
 .camera video {
   width: 100%;
   aspect-ratio: 16/9;
-  max-height: min(37svh, 360px);
+  max-height: min(36svh, max(115px, 92svh - 515px));
   object-fit: contain;
 }
 .camera strong,
@@ -93,70 +93,6 @@
 }
 .counter small {
   font-size: 14px;
-}
-.arrangement {
-  --scale: 32px;
-  --lane: 56px;
-  display: grid;
-  grid-template-columns: min(29%, 218px) minmax(0, 1fr);
-  gap: 16px;
-  overflow: auto;
-  padding: 8px 26px 18px 20px;
-  min-height: 100px;
-}
-.channel-names > small,
-.scale {
-  height: var(--scale);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.channel-names > small {
-  padding-left: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-size: 11px;
-}
-.scale small {
-  font-size: 11px;
-}
-.channel-names > div,
-.lane {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--lane);
-}
-.channel-names > div > div {
-  min-width: 0;
-}
-.channel-names strong {
-  display: block;
-  font-size: 13px;
-}
-.channel-names .icon {
-  color: var(--track);
-}
-.channel-names div small {
-  display: block;
-  font-size: 11px;
-}
-.score {
-  position: relative;
-  align-self: start;
-  background: linear-gradient(to right, var(--line) 1px, transparent 1px) left var(--scale) / 25%
-    calc(100% - var(--scale)) repeat-x;
-}
-.score:focus-within {
-  outline: 1px solid var(--accent);
-  outline-offset: 3px;
-}
-.lane .signal {
-  height: calc(100% - 12px);
-  background: color-mix(in srgb, var(--track) 11%, var(--bg));
-}
-.lane[data-muted='true'] {
-  opacity: 0.35;
 }
 .needle,
 .zero {
@@ -217,25 +153,6 @@
   .counter small {
     font-size: 11px;
   }
-  .arrangement {
-    padding: 4px 12px 12px 6px;
-    grid-template-columns: min(35%, 140px) minmax(0, 1fr);
-    gap: 8px;
-    --lane: 50px;
-  }
-  .channel-names > div {
-    gap: 3px;
-  }
-  .channel-names .icon {
-    width: 28px;
-  }
-  .channel-names strong {
-    font-size: 11px;
-  }
-  .channel-names div small,
-  .scale small {
-    font-size: 10px;
-  }
   .scale small:nth-child(even) {
     display: none;
   }
@@ -246,10 +163,10 @@
     padding-block: 4px;
   }
   .cameras {
-    max-height: 32svh;
+    max-height: 24svh;
   }
   .camera video {
-    max-height: 32svh;
+    max-height: 24svh;
   }
   .arrangement {
     min-height: 90px;

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useReducer, useEffect, useRef, useState } from 'react'
 import { decode, type Clip } from './audio/clips'
+import { editHistory, initialHistory } from './media/edits'
 import { useMediaInfo, syncWarning } from './media/metadata'
 import type { Alignment } from './audio/session'
 import { sampleRate } from './audio/offset'
@@ -11,6 +12,7 @@ type Job = { current: string; phase: 'Reading' | 'Matching' }
 export function useSession() {
   const [clips, setClips] = useState<Clip[]>([])
   const metadata = useMediaInfo(clips)
+  const [history, edit] = useReducer(editHistory, initialHistory)
   const [preferred, setPreferred] = useState('')
   const [analysis, setAnalysis] = useState<Record<string, Analysis>>({})
   const [result, setResult] = useState<Alignment | null>(null)
@@ -29,6 +31,7 @@ export function useSession() {
     stop()
     setAnalysis({})
     setResult(null)
+    edit({ type: 'clear' })
   }
   function replace(next: Clip[]) {
     reset()
@@ -93,5 +96,19 @@ export function useSession() {
       stop('Could not start the sync worker. Reload and try again.')
     }
   }
-  return { clips, metadata, preferred, analysis, result, job, notice, replace, choose, sync, stop }
+  return {
+    clips,
+    metadata,
+    preferred,
+    analysis,
+    result,
+    history,
+    edit,
+    job,
+    notice,
+    replace,
+    choose,
+    sync,
+    stop,
+  }
 }

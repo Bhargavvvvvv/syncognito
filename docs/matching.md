@@ -10,7 +10,7 @@ Click or drag a waveform to seek. With the waveform focused, press **Space** to 
 
 The download icon extracts one clip’s audio as a 16-bit PCM WAV. The worker preserves the source sample rate and channels. When the browser lacks a compatible worker decoder, files up to 32 MiB and 60 seconds can use Web Audio at 48 kHz. Codec support, available memory and the WAV size limit of about 4 GiB apply.
 
-Select a thumbnail for one recording or **Preview** to browse groups of four. **Play together** starts the current group at zero and unmutes the first available audio track. Use the individual players to seek or change volume. These are original recordings. Group playback does not apply the estimated offsets or guarantee frame-accurate timing.
+Select a thumbnail for one recording or **Preview** to browse groups of four. **Play together** starts the current group at zero and unmutes the first available audio track. Use the individual players to seek or change volume. This preview plays the original recordings without applying offsets.
 
 Closing the preview releases its temporary media URLs. Preview supports longer files than sync, depending on browser codecs and device resources.
 
@@ -24,9 +24,20 @@ The [session matcher](../src/audio/session.ts) compares unplaced clips to the re
 
 One run shows one connected group. Choose another reference to explore a separate group. A clip marked **No match** has no clear connection to the selected group. A read error means that the file could not be decoded or exceeded the sync limits.
 
+## Editing timing
+
+After **Sync clips**, open **Edit timing** for a paused view of every readable clip. An unmatched clip stays silent until you drag it, set its start or choose **Place at 0**. If none matched, place one at zero and line up the others by ear and waveform.
+
+- Drag a waveform left to start earlier or right to start later. Every track moves independently. Zero stays at the original reference start even if you move that clip.
+- Use **+** and **−** to zoom from 1× to 32× around the playhead. **Pan** moves the view. Click the zoom value to fit all tracks.
+- Select a track name or waveform. Press **←** or **→** to move 1 ms, or hold **Shift** to move 10 ms. The start field takes signed milliseconds, rounded to the nearest 0.125 ms at the matcher's 8 kHz resolution. Press **Enter** to apply or **Escape** to discard your entry.
+- **Reset** restores the selected track. **Reset all** restores the automatic result. Undo with **Ctrl/Cmd + Z** and redo with **Ctrl/Cmd + Shift + Z**.
+
+Edits apply to playback immediately and stay when you close the editor. Syncing again, changing the reference, adding or removing clips, and refreshing clear the edits.
+
 ## Playing the result
 
-**Play synced** opens all matched clips together. The clock reads zero when the reference starts. If another recording starts earlier, playback begins at a negative time. The shared playhead spans the first start through the final end. Click or drag anywhere on the waveforms to seek, or use the same keyboard controls as in preview. Each speaker button mutes one track. The master mute preserves those choices.
+**Play synced** opens all placed clips together. A negative start plays before zero. Click a waveform or scrub the ruler to seek. With the ruler focused, press **Space** to play or pause and **←** or **→** to seek 100 ms. Hold **Shift** to seek one second. Each speaker button mutes one track. The master mute preserves those choices.
 
 The [player](../src/media/transport.ts) decodes audio from the original files for the mix. It schedules every track against one Web Audio clock and reschedules from the new position after a seek. Muted video elements follow that clock, adjusting their speed slightly or seeking when they drift. A slow video decoder may drop frames. Available memory and decoder capacity limit how many clips a device can play smoothly.
 

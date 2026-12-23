@@ -47,3 +47,28 @@ describe('shared playback timeline', () => {
     }
   })
 })
+
+describe('manual timing', () => {
+  it('moves one track without rewriting the reference or dependent matches', () => {
+    const moved = timeline(clips, analysis, result, { camera: 2.001 })
+    expect(moved.cues.map((c) => c.start)).toEqual([2.001, 0, 3])
+    expect(moved.cues[0].automatic).toBe(-1.375)
+    expect(moved.cues[0].end).toBe(8.001)
+    expect(moved.first).toBe(0)
+    expect(result.camera.seconds).toBe(-1.375)
+    const earlier = timeline(clips, analysis, result, { mic: -3.125 })
+    expect(earlier.first).toBe(-3.125)
+    expect(earlier.last).toBe(11)
+    expect(earlier.span).toBe(14.125)
+    expect(earlier.cues[1]).toMatchObject({ reference: true, edited: true })
+  })
+
+  it('distinguishes unplaced clips from manual starts at zero and skips unreadable files', () => {
+    const empty = timeline(clips, analysis, {}, {}, true)
+    expect(empty.cues.every((c) => c.unplaced)).toBe(true)
+    const manual = timeline(clips, analysis, {}, { camera: 0, late: 2 })
+    expect(manual.cues.map((c) => c.start)).toEqual([0, 2])
+    expect(manual.cues.every((c) => c.edited && !c.unplaced)).toBe(true)
+    expect(timeline(clips, { camera: { error: 'Bad file' } }, {}, {}, true).cues).toHaveLength(0)
+  })
+})

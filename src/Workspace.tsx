@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { AudioLines, Check, Play, Maximize2, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
 import type { useSession, Analysis } from './useSession'
-import type { Placement } from './audio/session'
+import type { Cue } from './media/timeline'
 import type { Clip } from './audio/clips'
 import { timeline } from './media/timeline'
 import { SyncedPlayer } from './media/SyncedPlayer'
@@ -30,7 +30,7 @@ function TrackRow({
   preview: () => void
   index: number
   data?: Analysis
-  placement?: Placement
+  placement?: Cue
   phase?: string
   finished: boolean
   busy: boolean
@@ -56,9 +56,9 @@ function TrackRow({
   if (finished) status = warning || 'No match'
   if (placement)
     status =
-      placement.via === null
+      placement.reference && !placement.edited
         ? 'Reference'
-        : (placement.seconds > 0 ? '+' : '') + placement.seconds.toFixed(4) + ' s'
+        : (placement.start > 0 ? '+' : '') + placement.start.toFixed(4) + ' s'
   return (
     <div className="row" style={{ '--track': 'var(--track-' + (index % 4) + ')' } as CSSProperties}>
       <button
@@ -83,7 +83,7 @@ function TrackRow({
           clip={clip}
           peaks={info.peaks}
           duration={duration}
-          left={placement && span ? (placement.seconds - first) / span : 0}
+          left={placement && span ? (placement.start - first) / span : 0}
           width={placement && span ? Math.min(1, (audio?.duration ?? duration) / span) : 1}
         />
       ) : (
@@ -105,6 +105,7 @@ function TrackRow({
           (error || (!placement && (warning || info?.failed)) ? 'bad' : placement ? 'good' : '')
         }
       >
+        {!error && placement?.edited && <small className="manual-tag">Manual</small>}
         {error || status}
       </span>
       <div className="row-actions">
@@ -128,12 +129,24 @@ export function Workspace({
 }) {
   const { clips, job, analysis, result, preferred, notice, replace, choose, sync, stop } = session
   const info = session.metadata
-  const [preview, setPreview] = useState<number | 'grid' | 'synced' | null>(null)
-  function openPreview(value: number | 'grid' | 'synced') {
+  const { history, edit } = session
+  type PreviewMode = number | 'grid' | { autoplay: boolean; include: true | Set<string> }
+  const [preview, setPreview] = useState<PreviewMode | null>(null)
+  function openPreview(value: PreviewMode) {
     document.querySelectorAll<HTMLAudioElement>('audio.audition').forEach((el) => el.pause())
     setPreview(value)
   }
-  const aligned = useMemo(() => timeline(clips, analysis, result), [clips, analysis, result])
+  const aligned = useMemo(
+    () => timeline(clips, analysis, result, history.current),
+    [clips, analysis, result, history],
+  )
+  const placed = new Map(aligned.cues.map((c) => [c.clip.id, c]))
+  const player = preview && typeof preview === 'object' ? preview : null
+  const tracks = useMemo(
+    () => (player ? timeline(clips, analysis, result, history.current, player.include) : null),
+    [clips, analysis, result, history, player],
+  )
+  const canEdit = result && Object.values(analysis).filter((data) => 'duration' in data).length >= 2
   const { first, span } = aligned
   const count = clips.length
   const matched = aligned.cues.length
@@ -146,7 +159,7 @@ export function Workspace({
       : result
         ? matched
           ? matched + ' of ' + count + ' clips aligned'
-          : 'No clear match. Try clips with more shared sound.'
+          : 'No clear match. Use Edit timing to align clips manually.'
         : count === 1
           ? 'Add another clip to sync.'
           : count + ' clips imported')
@@ -223,7 +236,7 @@ export function Workspace({
               preview={() => openPreview(i)}
               index={i}
               data={analysis[clip.id]}
-              placement={result?.[clip.id]}
+              placement={placed.get(clip.id)}
               phase={job?.current === clip.id ? job.phase : undefined}
               finished={!!result}
               busy={busy}
@@ -260,8 +273,19 @@ export function Workspace({
                 <AudioLines size={19} />
                 Sync clips
               </button>
+              {canEdit && (
+                <button
+                  className="secondary"
+                  onClick={() => openPreview({ autoplay: false, include: true })}
+                >
+                  Edit timing
+                </button>
+              )}
               {!!matched && (
-                <button className="primary" onClick={() => openPreview('synced')}>
+                <button
+                  className="primary"
+                  onClick={() => openPreview({ autoplay: true, include: new Set(placed.keys()) })}
+                >
                   <Play size={16} fill="currentColor" /> Play synced
                 </button>
               )}
@@ -269,20 +293,31 @@ export function Workspace({
           )}
         </div>
       </section>
-      {preview === 'synced' && matched > 0 && (
-        <SyncedPlayer timeline={aligned} info={info} close={() => setPreview(null)} />
+      {player && tracks && tracks.cues.length > 0 && (
+        <SyncedPlayer
+          timeline={tracks}
+          info={info}
+          close={() => setPreview(null)}
+          autoplay={player.autoplay}
+          history={history}
+          edit={edit}
+        />
       )}
-      {preview !== null && preview !== 'synced' && (
+      {preview !== null && typeof preview !== 'object' && (
         <Preview clips={clips} initial={preview} close={() => setPreview(null)} info={info} />
       )}
       <div className="hint">
         {dragging
           ? 'Release to add more clips'
-          : matched
-            ? matched < count
-              ? 'Only matched clips follow the ruler. Other waveforms show the full clip.'
-              : 'Offsets show when each clip starts relative to the reference.'
-            : 'Drag a waveform to seek. Use the download icon to save audio as WAV.'}
+          : result && !matched
+            ? 'Choose a different reference to retry automatic sync.'
+            : Object.keys(history.current).length
+              ? 'Timing edits stay until you sync again, change the reference or change the clip list.'
+              : matched
+                ? matched < count
+                  ? 'Use Edit timing to place unmatched clips.'
+                  : 'Drag waveforms in Edit timing to adjust the sync.'
+                : 'Drag a waveform to seek. Use the download icon to save audio as WAV.'}
         {allDemo && (
           <button onClick={() => replace([])} disabled={busy}>
             Exit demo

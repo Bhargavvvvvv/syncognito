@@ -1,0 +1,334 @@
+.edit-tools,
+.fine-tune,
+.nudge,
+.zoom,
+.start-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.edit-tools,
+.fine-tune {
+  padding: 8px 20px;
+  flex: none;
+  font-size: 13px;
+}
+.edit-tools {
+  gap: 3px;
+}
+.edit-tools .icon,
+.fit {
+  height: 32px;
+  width: 32px;
+}
+.fit {
+  font: 600 12px var(--mono);
+  color: var(--text);
+}
+.reset-all {
+  padding: 6px 9px;
+  color: var(--soft);
+}
+.edit-tip {
+  margin-left: 12px;
+  color: var(--quiet);
+  font-size: 12px;
+}
+.zoom {
+  margin-left: auto;
+  gap: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.zoom .icon {
+  border-radius: 8px;
+}
+.arrangement {
+  --scale: 32px;
+  --lane: 56px;
+  --label: clamp(110px, 21vw, 220px);
+  --inset: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0 var(--inset);
+  padding: 0 0 10px;
+  min-height: 110px;
+  scrollbar-color: var(--dashes) var(--bg);
+}
+.sheet {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  width: calc(var(--label) + (100% - var(--label)) * var(--zoom));
+}
+.channel-names {
+  position: sticky;
+  z-index: 3;
+  left: 0;
+  min-width: 0;
+  background: var(--surface);
+  padding-right: 12px;
+}
+.channel-names > small,
+.scale {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--scale);
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+}
+.channel-names > small {
+  padding-left: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 11px;
+}
+.scale small {
+  position: absolute;
+  font-size: 11px;
+  transform: translateX(-50%);
+}
+.scale small:first-child {
+  transform: none;
+}
+.scale small:last-of-type {
+  transform: translateX(-100%);
+}
+.channel-names > div,
+.lane {
+  display: flex;
+  align-items: center;
+  height: var(--lane);
+  gap: 5px;
+}
+.channel-names .icon {
+  color: var(--track);
+}
+.channel-names .pick {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  height: calc(100% - 10px);
+  padding-inline: 5px;
+  border-radius: 7px;
+}
+.pick strong {
+  display: block;
+  font-size: 13px;
+}
+.pick small {
+  display: block;
+  font-size: 11px;
+}
+.channel-names [data-selected='true'] .pick {
+  background: color-mix(in srgb, var(--track) 9%, transparent);
+  color: var(--track);
+}
+.score {
+  position: relative;
+  overflow: clip;
+  align-self: start;
+}
+.guide {
+  pointer-events: none;
+  position: absolute;
+  top: var(--scale);
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+.scale:has(input:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.lane {
+  position: relative;
+  overflow: clip;
+  cursor: crosshair;
+}
+.lane .signal {
+  height: calc(100% - 12px);
+  flex: none;
+  display: block;
+  border: 0;
+  padding: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  background: color-mix(in srgb, var(--track) 11%, var(--bg));
+  transition: none;
+}
+.lane .signal:enabled:active {
+  cursor: grabbing;
+  transform: none;
+}
+.lane .signal svg {
+  pointer-events: none;
+}
+.lane .signal[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--track);
+}
+.lane[data-muted='true'] .signal svg {
+  opacity: 0.3;
+}
+.lane .signal:focus-visible {
+  outline-offset: 1px;
+}
+.needle,
+.zero {
+  pointer-events: none;
+  z-index: 1;
+}
+.fine-tune {
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+  gap: 16px;
+  justify-content: space-between;
+}
+.fine-tune strong {
+  color: var(--track);
+  width: min(31%, 220px);
+}
+.fine-tune button {
+  min-height: 34px;
+  gap: 6px;
+  padding-inline: 10px;
+  color: var(--soft);
+  border-radius: 8px;
+}
+.nudge button {
+  background: var(--control);
+  font-size: 12px;
+}
+.fine-tune button:enabled:hover,
+.reset-all:enabled:hover,
+.pick:enabled:hover {
+  background: var(--highlight);
+}
+.start-field {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: 12px var(--mono);
+  color: var(--quiet);
+  width: 134px;
+  justify-content: center;
+}
+.start-field:focus-within {
+  border-color: var(--track);
+}
+.start-field input {
+  min-width: 0;
+  width: 100%;
+  color: var(--text);
+  text-align: right;
+  outline: none;
+  appearance: textfield;
+}
+.start-field input::-webkit-inner-spin-button {
+  appearance: none;
+}
+@media (max-width: 720px) {
+  .edit-tip {
+    display: none;
+  }
+  .edit-tools {
+    padding: 6px 10px;
+  }
+  .arrangement {
+    --label: clamp(100px, 32vw, 150px);
+    --lane: 50px;
+    --inset: 8px;
+  }
+  .channel-names {
+    padding-right: 6px;
+  }
+  .channel-names > div {
+    gap: 0;
+  }
+  .channel-names .pick {
+    padding-inline: 3px;
+  }
+  .channel-names .icon {
+    width: 26px;
+  }
+  .pick strong {
+    font-size: 11px;
+  }
+  .pick small,
+  .scale small {
+    font-size: 10px;
+  }
+  .fine-tune {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    padding: 4px 12px 12px;
+  }
+  .fine-tune strong {
+    width: auto;
+    min-width: 0;
+  }
+  .fine-tune > button {
+    grid-row: 1;
+    grid-column: 2;
+    padding: 0;
+  }
+  .nudge {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+  .nudge button {
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  .start-field {
+    width: min(39vw, 134px);
+    padding-inline: 7px;
+  }
+}
+.pan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--quiet);
+  font-size: 12px;
+  flex: 1;
+  margin-inline: 24px;
+}
+.pan input {
+  flex: 1;
+  appearance: none;
+  min-width: 0;
+  background: var(--bg);
+  height: 14px;
+  border-radius: 6px;
+  cursor: grab;
+}
+.pan input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--soft);
+  height: 12px;
+  border-radius: 6px;
+  width: max(18px, var(--thumb));
+}
+.pan input::-moz-range-thumb {
+  background: var(--soft);
+  height: 12px;
+  border: 0;
+  border-radius: 6px;
+  width: max(18px, var(--thumb));
+}
+@media (max-width: 600px) {
+  .edit-tools {
+    flex-wrap: wrap;
+  }
+  .pan {
+    order: 1;
+    flex: 1 0 90%;
+    margin: 6px;
+  }
+}

@@ -828,3 +828,26 @@ select {
     padding-inline: 5px;
   }
 }
+.manual-tag {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+@media (min-width: 761px) and (max-width: 970px) {
+  .transport-actions button {
+    padding-inline: 12px;
+  }
+  .settings select {
+    max-width: 155px;
+  }
+}
+@media (max-width: 540px) {
+  .settings .transport-actions:has(button:nth-child(3)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .transport-actions button:nth-child(3) {
+    grid-column: 1/-1;
+  }
+}

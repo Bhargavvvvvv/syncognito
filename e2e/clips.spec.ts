@@ -124,3 +124,27 @@ test('narrow screens and reduced motion', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expect(page.locator('.row .wave')).toHaveCount(4)
 })
+
+test('places clips manually when automatic sync finds no match', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles([
+    { ...wav(0), name: 'studio.wav' },
+    { ...wav(0, 93), name: 'phone.wav' },
+  ])
+  await page.getByText('Sync clips', { exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('No clear match')
+  await page.getByText('Edit timing', { exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Synced playback' })
+  await expect(dialog.getByText('Unplaced')).toHaveCount(2)
+  await dialog.getByText('Place at 0').click()
+  await dialog.getByLabel('Select phone.wav').click()
+  await dialog.getByRole('spinbutton').fill('-150')
+  await dialog.getByRole('spinbutton').press('Enter')
+  await expect(dialog.getByText('Unplaced')).toHaveCount(0)
+  await dialog.getByLabel('Close synced playback').click()
+  await expect(page.getByRole('status')).toHaveText('2 of 2 clips aligned')
+  await expect(page.getByText('-0.1500 s')).toBeVisible()
+  await page.getByText('Play synced', { exact: true }).click()
+  await expect(dialog.getByLabel('Pause synced clips')).toBeVisible()
+  await expect(dialog.getByLabel('Shared playhead')).toHaveAttribute('min', '-0.15')
+})

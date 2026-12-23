@@ -1,5 +1,6 @@
 import type { Clip } from '../audio/clips'
 import type { Alignment } from '../audio/session'
+import { snap, type Starts } from './edits'
 import type { Analysis } from '../useSession'
 
 export type Cue = {
@@ -8,12 +9,17 @@ export type Cue = {
   start: number
   end: number
   reference: boolean
+  automatic?: number
+  edited: boolean
+  unplaced: boolean
 }
 
 export function timeline(
   clips: Clip[],
   analysis: Record<string, Analysis>,
   result: Alignment | null,
+  starts: Starts = {},
+  includeUnplaced: boolean | Set<string> = false,
 ) {
   const cues: Cue[] = []
   let first = 0,
@@ -21,10 +27,27 @@ export function timeline(
   clips.forEach((clip, index) => {
     const placement = result?.[clip.id]
     const data = analysis[clip.id]
-    if (!placement || !data || 'error' in data) return
-    const start = placement.seconds
-    const end = start + data.duration
-    cues.push({ clip, index, start, end, reference: placement.via === null })
+    const edited = starts[clip.id] !== undefined
+    const unplaced = !placement && !edited
+    if (!result || !data || 'error' in data) return
+    // Keep the open player's channels stable, including a manual track
+    // that returns to the unplaced state after a reset.
+    if (
+      includeUnplaced instanceof Set ? !includeUnplaced.has(clip.id) : unplaced && !includeUnplaced
+    )
+      return
+    const start = starts[clip.id] ?? placement?.seconds ?? 0
+    const end = snap(start + data.duration)
+    cues.push({
+      clip,
+      index,
+      start,
+      end,
+      reference: placement?.via === null,
+      automatic: placement?.seconds,
+      edited,
+      unplaced,
+    })
     first = Math.min(first, start)
     last = Math.max(last, end)
   })

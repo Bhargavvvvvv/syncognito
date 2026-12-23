@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Drop in recordings or select **Try demo**. Choose **Sync clips** → **Play synced** to watch every match on one timeline. Drag the playhead to seek or mute individual tracks to compare mics.
+Drop in recordings and choose **Sync clips**, or select **Try demo**. Open **Edit timing** to zoom, drag tracks or nudge by 1 ms. **Play synced** plays the result on one timeline.
 
 **Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback depends on browser codecs and device resources.
 

@@ -15,8 +15,8 @@ const panels = {
             {maxSeconds} seconds of audio and a file size up to {maxMiB} MiB.
           </li>
           <li>
-            <b>Listen in.</b> Drag a waveform to seek. Press Space to play or pause and use the
-            arrow keys to step through the audio. The download icon saves a WAV.
+            <b>Listen in.</b> Drag a waveform in the clip list to seek. Press Space to play or pause
+            and use the arrow keys to step through the audio. The download icon saves a WAV.
           </li>
           <li>
             <b>Find the overlap.</b> Select <b>Sync clips</b>. Auto tries the longest recording
@@ -26,6 +26,10 @@ const panels = {
             <b>Read the offsets.</b> A plus means the clip starts later than the reference. A minus
             means it starts earlier. Recordings can also match through other clips.
           </li>
+          <li>
+            <b>Fine-tune.</b> Open <b>Edit timing</b> after sync. Drag a track, zoom with + or −, or
+            enter its start in milliseconds. Use the ruler to seek.
+          </li>
         </ol>
         <p>
           Allow at least three seconds of distinctive shared sound, or a third of the shorter clip
@@ -33,8 +37,8 @@ const panels = {
           clips.
         </p>
         <p>
-          <b>Play synced</b> starts every matched clip at its offset. Drag the shared playhead to
-          seek or mute individual tracks. <b>Preview</b> plays originals from their own start times.
+          <b>Play synced</b> uses your edits. <b>Preview</b> plays the original files from their own
+          start times.
         </p>
       </>
     ),
