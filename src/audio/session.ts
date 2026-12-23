@@ -4,17 +4,6 @@ export type Track = { id: string; samples: Float32Array }
 export type Placement = { seconds: number; via: string | null; score: number }
 export type Alignment = Record<string, Placement>
 
-export function waveform(samples: Float32Array, bins = 240) {
-  const peaks = Array<number>(bins).fill(0)
-  let max = 0
-  for (let i = 0; i < samples.length; i++) {
-    const bin = Math.floor((i * bins) / samples.length)
-    peaks[bin] = Math.max(peaks[bin], Math.abs(samples[i]))
-    max = Math.max(max, peaks[bin])
-  }
-  return peaks.map((value) => (max ? value / max : 0))
-}
-
 // Compare against the reference first. Only misses need to be tried against
 // the newly placed clips. Offsets compose along the path back to the reference.
 export function align(

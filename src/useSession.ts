@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { decode, type Clip } from './audio/clips'
 import { useMediaInfo, syncWarning } from './media/metadata'
-import { waveform, type Alignment } from './audio/session'
+import type { Alignment } from './audio/session'
 import { sampleRate } from './audio/offset'
 import type { Request, Reply } from './audio/worker'
 
-export type Analysis = { duration: number; peaks: number[] } | { error: string }
+export type Analysis = { duration: number } | { error: string }
 type Job = { current: string; phase: 'Reading' | 'Matching' }
 
 export function useSession() {
@@ -61,7 +61,7 @@ export function useSession() {
       }
       const readable = new Set<string>()
       // Decode one file at a time. Transfer the PCM buffer to the worker and
-      // retain only a small waveform preview for each row in the UI.
+      // release the sync buffers when matching finishes. Display peaks are independent.
       for (const clip of batch) {
         const id = clip.id
         setJob({ current: id, phase: 'Reading' })
@@ -80,7 +80,7 @@ export function useSession() {
           continue
         }
         if (active.current !== worker) return
-        const info = { duration: audio.length / sampleRate, peaks: waveform(audio) }
+        const info = { duration: audio.length / sampleRate }
         setAnalysis((old) => ({ ...old, [id]: info }))
         readable.add(id)
         send({ type: 'add', track: { id, samples: audio } }, [audio.buffer])

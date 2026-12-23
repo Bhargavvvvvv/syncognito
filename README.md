@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Drop in audio and video files, or select **Try demo**. Play one clip from its row or open **Preview** to compare up to four at once. **Sync clips** calculates offsets.
+Drop in recordings or select **Try demo**. Drag any waveform to seek, press play to listen, or download the audio as WAV. **Preview** compares up to four clips at once. **Sync clips** calculates offsets.
 
 **Sync limits** · 3–30 seconds and up to 32 MiB per clip. Playback uses your browser’s codecs and starts from the original files, without sync offsets.
 

@@ -9,66 +9,21 @@ import {
   Play,
   X,
 } from 'lucide-react'
-import type { Analysis } from '../useSession'
-import { decode, type Clip } from '../audio/clips'
-import { waveform } from '../audio/session'
-import { describe, syncWarning, videoFile, type MediaInfo } from './metadata'
+import { Waveform } from './Waveform'
+import type { Clip } from '../audio/clips'
+import { describe, videoFile, type MediaInfo } from './metadata'
 import { pcmWav } from './pcm'
 import './preview.css'
 
 const groupSize = 4
 
-function existingPeaks(track?: Analysis) {
-  return track && 'peaks' in track ? track.peaks : undefined
-}
-
-function AudioArt({ clip, info, peaks }: { clip: Clip; info?: MediaInfo; peaks?: number[] }) {
-  const [bars, setBars] = useState<number[]>()
-  useEffect(() => {
-    if (peaks || !info || info.failed || !info.duration || syncWarning(clip.source, info)) return
-    let active = true
-    // Decoding is optional here. The native player also works on long recordings.
-    decode(clip.source)
-      .then((audio) => {
-        if (active) setBars(waveform(audio, 120))
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [clip, peaks, info])
-  const values = peaks ?? bars
-  return (
-    <div className="audio-art" aria-hidden="true">
-      {values ? (
-        <svg
-          className="preview-wave"
-          viewBox={'0 0 ' + values.length * 3 + ' 100'}
-          preserveAspectRatio="none"
-        >
-          <path
-            stroke="currentColor"
-            strokeWidth="2"
-            d={values
-              .map((p, i) => 'M' + (3 * i + 1) + ' ' + (49 - p * 47) + 'v' + (2 + p * 94))
-              .join(' ')}
-          />
-        </svg>
-      ) : (
-        <AudioLines size={42} />
-      )}
-    </div>
-  )
-}
-
 type PlayerProps = {
   clip: Clip
   info?: MediaInfo
-  peaks?: number[]
   index: number
   focus?: () => void
 }
-function Player({ clip, info, peaks, index, focus }: PlayerProps) {
+function Player({ clip, info, index, focus }: PlayerProps) {
   const media = useRef<HTMLMediaElement | null>(null)
   const [failed, setFailed] = useState(false)
   const { source, name } = clip
@@ -88,6 +43,10 @@ function Player({ clip, info, peaks, index, focus }: PlayerProps) {
       URL.revokeObjectURL(url)
     }
   }, [source, video, failed])
+  const wave =
+    info?.peaks && info.duration ? (
+      <Waveform clip={clip} peaks={info.peaks} duration={info.duration} player={media} />
+    ) : null
   const props = {
     controls: true,
     'data-silent': info?.audio === false ? '' : undefined,
@@ -124,10 +83,13 @@ function Player({ clip, info, peaks, index, focus }: PlayerProps) {
           This browser can’t play this clip. Try MP4 with H.264 and AAC, WebM or WAV.
         </div>
       ) : video ? (
-        <video {...props} playsInline />
+        <>
+          <video {...props} playsInline />
+          {wave}
+        </>
       ) : (
         <div className="audio-preview">
-          <AudioArt clip={clip} peaks={peaks} info={info} />
+          <div className="audio-art">{wave ?? <AudioLines size={42} />}</div>
           <audio {...props} />
         </div>
       )}
@@ -138,11 +100,10 @@ function Player({ clip, info, peaks, index, focus }: PlayerProps) {
 type PreviewProps = {
   clips: Clip[]
   info: Record<string, MediaInfo>
-  analysis: Record<string, Analysis>
   initial: number | 'grid'
   close: () => void
 }
-export function Preview({ clips, info, analysis, initial, close }: PreviewProps) {
+export function Preview({ clips, info, initial, close }: PreviewProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [grid, setGrid] = useState(initial === 'grid' && clips.length > 1)
   const [first, setFirst] = useState(initial === 'grid' ? 0 : initial)
@@ -250,7 +211,6 @@ export function Preview({ clips, info, analysis, initial, close }: PreviewProps)
             key={clip.id}
             clip={clip}
             info={info[clip.id]}
-            peaks={existingPeaks(analysis[clip.id])}
             index={first + i}
             focus={grid ? () => move(first + i, false) : undefined}
           />

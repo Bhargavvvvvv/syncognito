@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { type Clip, maxMiB, maxSeconds } from '../audio/clips'
 import { minSeconds, sampleRate } from '../audio/offset'
+import { createExtractor, extract } from '../audio/extract'
 
 export type MediaInfo = {
   video: boolean
@@ -9,6 +10,9 @@ export type MediaInfo = {
   thumbnail?: string
   audio?: boolean
   failed?: boolean
+  peaks?: Float32Array
+  progress?: number
+  extractionError?: string
 }
 
 export function videoFile(source: Clip['source']) {
@@ -101,39 +105,56 @@ function inspect(file: File, signal: AbortSignal): Promise<MediaInfo> {
   })
 }
 
-async function probe(source: Clip['source'], signal: AbortSignal): Promise<MediaInfo> {
-  if (!(source instanceof File))
-    return { video: false, duration: source.length / sampleRate, audio: true }
-  const info = await inspect(source, signal)
-  if (info.video && !info.failed && !signal.aborted) {
-    try {
-      const { hasAudio } = await import('./videoTracks')
-      info.audio = await hasAudio(source, signal)
-    } catch {
-      // An unknown container can still be playable by the browser.
-    }
-  }
-  return info
-}
-
 export function useMediaInfo(clips: Clip[]) {
   const [details, setDetails] = useState<Record<string, MediaInfo>>({})
   useEffect(() => {
-    // Start a new queue only when the file list changes, not after every measurement.
     const controller = new AbortController()
     const { signal } = controller
     const ids = new Set(clips.map((c) => c.id))
     setDetails((old) => Object.fromEntries(Object.entries(old).filter(([id]) => ids.has(id))))
+    if (!clips.length) return
+    const worker = createExtractor()
     async function read() {
       for (const { id, source } of clips) {
-        if (details[id]) continue
-        const info = await probe(source, signal)
+        if (details[id]?.peaks || details[id]?.extractionError) continue
+        const update = (info: MediaInfo) => {
+          if (!signal.aborted) setDetails((old) => ({ ...old, [id]: info }))
+        }
+        const info =
+          details[id] ??
+          (source instanceof File
+            ? await inspect(source, signal)
+            : { video: false, duration: source.length / sampleRate, audio: true })
         if (signal.aborted) return
-        setDetails((old) => ({ ...old, [id]: info }))
+        update({ ...info, progress: 0 })
+        const result = await extract(worker, source, info.duration, false, (progress) =>
+          update({ ...info, progress }),
+        )
+        if (signal.aborted) return
+        if ('peaks' in result) {
+          update({
+            ...info,
+            audio: true,
+            duration: info.duration ?? result.seconds,
+            peaks: result.peaks,
+            progress: undefined,
+          })
+        } else if ('error' in result) {
+          update({
+            ...info,
+            extractionError: result.error,
+            audio: result.error === 'No audio track' ? false : undefined,
+            progress: undefined,
+          })
+        }
       }
+      worker.terminate()
     }
     void read()
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      worker.terminate()
+    }
   }, [clips])
   return details
 }

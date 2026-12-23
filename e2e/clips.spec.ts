@@ -42,7 +42,7 @@ test('demo, reference override, remove and reset on mobile', async ({ page }) =>
   await page.getByLabel('Remove Camera B.wav').click()
   await expect(page.getByRole('combobox')).toHaveValue('')
   await expect(page.locator('.row')).toHaveCount(3)
-  await expect(page.locator('.wave')).toHaveCount(0)
+  await expect(page.locator('.wave')).toHaveCount(3)
   await page.getByLabel('Clear all clips').click()
   await expect(page.getByText('Browse files')).toBeVisible()
   expect(unexpected).toEqual([])
@@ -65,6 +65,7 @@ test('accepts multiple identical names, isolates failed files and keeps matching
   await sync.click()
   await expect(page.getByRole('status')).toHaveText('3 of 5 clips aligned')
   await expect(page.getByText('No match')).toBeVisible()
+  await expect(page.locator('.row .wave')).toHaveCount(4)
   await expect(page.getByText('Cannot read audio. Try WAV.')).toBeVisible()
   await expect(page.getByText('+1.3750 s')).toBeVisible()
   await expect(page.getByText('+2.0000 s')).toBeVisible()
@@ -89,6 +90,7 @@ test('drop a batch, cancel and retry', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('Sync cancelled.')
   await sync.click()
   await expect(page.getByRole('status')).toHaveText('20 of 20 clips aligned')
+  await expect(page.locator('.row .wave')).toHaveCount(20)
 })
 
 test('theme survives a reload and help and privacy keep the session intact', async ({ page }) => {

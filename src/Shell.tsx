@@ -15,6 +15,10 @@ const panels = {
             {maxSeconds} seconds of audio and a file size up to {maxMiB} MiB.
           </li>
           <li>
+            <b>Listen in.</b> Drag a waveform to seek. Press Space to play or pause and use the
+            arrow keys to step through the audio. The download icon saves a WAV.
+          </li>
+          <li>
             <b>Find the overlap.</b> Select <b>Sync clips</b>. Auto tries the longest recording
             first. Pick a reference yourself if you want a specific clip to start at zero.
           </li>

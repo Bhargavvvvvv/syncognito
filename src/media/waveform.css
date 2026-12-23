@@ -1,0 +1,108 @@
+.wave,
+.preview-wave {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+.wave {
+  height: 46px;
+}
+.audition-button {
+  color: var(--track);
+  flex: none;
+  width: 32px;
+}
+.audition-button:hover {
+  background: var(--highlight);
+}
+.wave-lane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.signal {
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--track) 9%, transparent);
+}
+.signal svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  color: var(--track);
+  opacity: 0.88;
+}
+.elapsed,
+.locator {
+  position: absolute;
+  inset: 0 auto 0 0;
+  pointer-events: none;
+}
+.elapsed {
+  background: color-mix(in srgb, var(--track) 20%, transparent);
+  border-right: 2px solid var(--text);
+}
+.locator {
+  width: 1px;
+  background: var(--text);
+}
+.signal input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  appearance: none;
+}
+/* Keep pointer position and time aligned even on narrow waveforms. */
+.signal input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 100%;
+}
+.signal input::-moz-range-thumb {
+  width: 1px;
+  border: 0;
+}
+.signal:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.wave-time {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  background: #141513e6;
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font: 10px/1.5 var(--mono);
+  pointer-events: none;
+  opacity: 0;
+}
+.wave-time[data-show='true'],
+.wave-lane:focus-within .wave-time {
+  opacity: 1;
+}
+.player > .preview-wave {
+  height: 42px;
+  flex: none;
+  margin: 8px 12px;
+}
+.audio-art .preview-wave {
+  height: 100%;
+  width: 100%;
+  max-height: 124px;
+}
+@media (max-width: 760px) {
+  .wave {
+    height: 40px;
+  }
+  .audition-button {
+    width: 36px;
+  }
+}

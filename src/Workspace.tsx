@@ -1,8 +1,10 @@
-import { memo, useState, type CSSProperties } from 'react'
-import { AudioLines, Check, Play, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { AudioLines, Check, Maximize2, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
 import type { useSession, Analysis } from './useSession'
 import type { Alignment, Placement } from './audio/session'
 import type { Clip } from './audio/clips'
+import { Waveform } from './media/Waveform'
+import { DownloadAudio } from './media/Download'
 import { Preview } from './media/Preview'
 import { describe, syncWarning, type MediaInfo } from './media/metadata'
 
@@ -18,35 +20,6 @@ function bounds(result: Alignment | null, analysis: Record<string, Analysis>) {
   }
   return { first, span: last - first }
 }
-
-const Wave = memo(function Wave({
-  peaks,
-  left,
-  width,
-}: {
-  peaks: number[]
-  left: number
-  width: number
-}) {
-  return (
-    <div className="wave">
-      <svg
-        viewBox="0 0 720 60"
-        preserveAspectRatio="none"
-        style={{ marginLeft: left * 100 + '%', width: width * 100 + '%' }}
-        aria-hidden="true"
-      >
-        <path
-          stroke="currentColor"
-          strokeWidth="2"
-          d={peaks
-            .map((v, k) => 'M' + (k * 3 + 1) + ' ' + (29 - 27 * v) + 'v' + (2 + 54 * v))
-            .join(' ')}
-        />
-      </svg>
-    </div>
-  )
-})
 
 function TrackRow({
   clip,
@@ -78,7 +51,8 @@ function TrackRow({
   const { name, source } = clip
   const warning = syncWarning(source, info)
   const audio = data && 'duration' in data ? data : null
-  const error = data && 'error' in data ? warning || data.error : ''
+  const error = data && 'error' in data ? warning || data.error : (info?.extractionError ?? '')
+  const duration = info?.duration ?? audio?.duration ?? 0
   const size = audio
     ? audio.duration.toFixed(2) + ' s'
     : source instanceof File
@@ -88,8 +62,8 @@ function TrackRow({
     ? phase + '…'
     : audio
       ? 'Ready'
-      : warning || (info?.failed ? 'Cannot preview' : 'Queued')
-  if (finished) status = 'No match'
+      : warning || (info?.peaks ? 'Ready' : 'Extracting…')
+  if (finished) status = warning || 'No match'
   if (placement)
     status =
       placement.via === null
@@ -104,7 +78,7 @@ function TrackRow({
         title={'Preview ' + name}
       >
         {info?.thumbnail && <img src={info.thumbnail} alt="" />}
-        <Play size={16} fill="currentColor" />
+        <Maximize2 size={16} />
       </button>
       <div className="clip-label">
         <span className="truncate" title={name}>
@@ -114,16 +88,27 @@ function TrackRow({
           {info && !info.failed ? describe(info, false) : size}
         </small>
       </div>
-      {span > 0 &&
-        (placement && audio ? (
-          <Wave
-            peaks={audio.peaks}
-            left={(placement.seconds - first) / span}
-            width={audio.duration / span}
-          />
-        ) : (
-          <div className="gap" aria-hidden="true" />
-        ))}
+      {info?.peaks && duration > 0 ? (
+        <Waveform
+          clip={clip}
+          peaks={info.peaks}
+          duration={duration}
+          left={placement && span ? (placement.seconds - first) / span : 0}
+          width={placement && span ? Math.min(1, (audio?.duration ?? duration) / span) : 1}
+        />
+      ) : (
+        <div className="pending-wave">
+          {info?.extractionError ? (
+            '—'
+          ) : (
+            <progress
+              aria-label={'Extracting audio ' + name}
+              value={info?.progress || undefined}
+              max={100}
+            />
+          )}
+        </div>
+      )}
       <span
         className={
           'status ' +
@@ -132,9 +117,12 @@ function TrackRow({
       >
         {error || status}
       </span>
-      <button className="icon" disabled={busy} aria-label={'Remove ' + name} onClick={remove}>
-        <X size={17} />
-      </button>
+      <div className="row-actions">
+        {info?.peaks && <DownloadAudio clip={clip} duration={duration} />}
+        <button className="icon" disabled={busy} aria-label={'Remove ' + name} onClick={remove}>
+          <X size={17} />
+        </button>
+      </div>
     </div>
   )
 }
@@ -151,6 +139,10 @@ export function Workspace({
   const { clips, job, analysis, result, preferred, notice, replace, choose, sync, stop } = session
   const info = session.metadata
   const [preview, setPreview] = useState<number | 'grid' | null>(null)
+  function openPreview(value: number | 'grid') {
+    document.querySelectorAll<HTMLAudioElement>('audio.audition').forEach((el) => el.pause())
+    setPreview(value)
+  }
   const { first, span } = bounds(result, analysis)
   const count = clips.length
   const matched = Object.keys(result ?? {}).length
@@ -205,7 +197,7 @@ export function Workspace({
           >
             <Trash2 size={18} />
           </button>
-          <button className="secondary" onClick={() => setPreview('grid')}>
+          <button className="secondary" onClick={() => openPreview('grid')}>
             <LayoutGrid size={17} />
             Preview
           </button>
@@ -220,12 +212,14 @@ export function Workspace({
           <span>
             {allDemo ? 'Demo clips' : 'Clips'} ({count})
           </span>
-          {span > 0 && (
+          {span > 0 ? (
             <div className="ruler">
               {[0, 0.25, 0.5, 0.75, 1].map((t) => (
                 <span key={t}>{(first + t * span).toFixed(2)}s</span>
               ))}
             </div>
+          ) : (
+            <span className="wave-label">Audio waveform</span>
           )}
           <span>{span ? 'Offset' : 'Status'}</span>
         </div>
@@ -235,7 +229,7 @@ export function Workspace({
               key={clip.id}
               clip={clip}
               info={info[clip.id]}
-              preview={() => setPreview(i)}
+              preview={() => openPreview(i)}
               index={i}
               data={analysis[clip.id]}
               placement={result?.[clip.id]}
@@ -274,20 +268,16 @@ export function Workspace({
         </div>
       </section>
       {preview !== null && (
-        <Preview
-          clips={clips}
-          initial={preview}
-          close={() => setPreview(null)}
-          info={info}
-          analysis={analysis}
-        />
+        <Preview clips={clips} initial={preview} close={() => setPreview(null)} info={info} />
       )}
       <div className="hint">
         {dragging
           ? 'Release to add more clips'
           : matched
-            ? 'Offsets show when each clip starts relative to the reference.'
-            : 'Drop more files here · Sync needs 3–30 seconds of audio and up to 32 MiB per clip'}
+            ? matched < count
+              ? 'Only matched clips follow the ruler. Other waveforms show the full clip.'
+              : 'Offsets show when each clip starts relative to the reference.'
+            : 'Drag a waveform to seek. Use the download icon to save audio as WAV.'}
         {allDemo && (
           <button onClick={() => replace([])} disabled={busy}>
             Exit demo
