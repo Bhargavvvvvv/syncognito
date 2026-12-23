@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+dist/
+# Keep local recordings out of version control.
+recordings/
+playwright-report/
+test-results/
+.wrangler/
+.env*
+.local/

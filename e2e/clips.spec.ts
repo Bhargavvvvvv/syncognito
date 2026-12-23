@@ -1,0 +1,92 @@
+import { test, expect } from '@playwright/test'
+import { scene } from '../src/audio/samples'
+import { sampleRate } from '../src/audio/offset'
+
+// PCM WAV in memory keeps private footage and binary fixtures out of CI.
+function wav(start: number, seed = 17) {
+  const samples = scene(seed, 12).slice(start * sampleRate, (start + 8) * sampleRate)
+  const buffer = Buffer.alloc(44 + 2 * samples.length)
+  buffer.write('RIFF')
+  buffer.writeUInt32LE(buffer.length - 8, 4)
+  buffer.write('WAVEfmt ', 8)
+  buffer.writeUInt32LE(16, 16)
+  buffer.writeUInt16LE(1, 20)
+  buffer.writeUInt16LE(1, 22)
+  buffer.writeUInt32LE(sampleRate, 24)
+  buffer.writeUInt32LE(sampleRate * 2, 28)
+  buffer.writeUInt16LE(2, 32)
+  buffer.writeUInt16LE(16, 34)
+  buffer.write('data', 36)
+  buffer.writeUInt32LE(buffer.length - 44, 40)
+  samples.forEach((value, i) => buffer.writeInt16LE(Math.round(value * 32767), 44 + i * 2))
+  return { name: 'take.wav', mimeType: 'audio/wav', buffer }
+}
+
+test('demo, reference override, remove and reset on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  const unexpected: string[] = []
+  page.on('request', (req) => {
+    if (req.method() !== 'GET' || !req.url().startsWith('http://127.0.0.1:4189/'))
+      unexpected.push(req.url())
+  })
+  await page.goto('/')
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true)
+  await page.getByText('Try demo').click()
+  await expect(page.getByRole('status')).toHaveText('4 of 4 clips aligned')
+  await expect(page.getByText('+1.3750 s')).toBeVisible()
+  await expect(page.locator('.wave')).toHaveCount(4)
+  await page.getByRole('combobox').selectOption({ label: '2. Camera B.wav' })
+  await page.getByRole('button', { name: 'Sync clips' }).click()
+  await expect(page.getByText('-1.3750 s')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByLabel('Remove Camera B.wav').click()
+  await expect(page.getByRole('combobox')).toHaveValue('')
+  await expect(page.locator('.row')).toHaveCount(3)
+  await expect(page.locator('.wave')).toHaveCount(0)
+  await page.getByLabel('Clear all clips').click()
+  await expect(page.getByText('Browse files')).toBeVisible()
+  expect(unexpected).toEqual([])
+})
+
+test('accepts multiple identical names, isolates failed files and keeps matching', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const chooser = page.locator('input[type=file]')
+  await chooser.setInputFiles(wav(0))
+  const sync = page.getByRole('button', { name: 'Sync clips' })
+  await expect(sync).toBeDisabled()
+  await chooser.setInputFiles([
+    wav(1.375),
+    { name: 'bad.wav', mimeType: 'audio/wav', buffer: Buffer.from('bad') },
+    wav(2),
+    wav(0, 93),
+  ])
+  await sync.click()
+  await expect(page.getByRole('status')).toHaveText('3 of 5 clips aligned')
+  await expect(page.getByText('No match')).toBeVisible()
+  await expect(page.getByText('Cannot read audio. Try WAV.')).toBeVisible()
+  await expect(page.getByText('+1.3750 s')).toBeVisible()
+  await expect(page.getByText('+2.0000 s')).toBeVisible()
+})
+
+test('drop a batch, cancel and retry', async ({ page }) => {
+  await page.goto('/')
+  const files = await page.evaluateHandle(
+    (bytes) => {
+      const data = new DataTransfer()
+      for (let i = 0; i < 20; i++)
+        data.items.add(new File([new Uint8Array(bytes)], i + '.wav', { type: 'audio/wav' }))
+      return data
+    },
+    Array.from(wav(0).buffer),
+  )
+  await page.locator('main').dispatchEvent('drop', { dataTransfer: files })
+  await expect(page.locator('.row')).toHaveCount(20)
+  const sync = page.getByRole('button', { name: 'Sync clips' })
+  await sync.click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('status')).toHaveText('Sync cancelled.')
+  await sync.click()
+  await expect(page.getByRole('status')).toHaveText('20 of 20 clips aligned')
+})
