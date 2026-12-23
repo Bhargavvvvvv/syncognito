@@ -260,15 +260,18 @@ export function TimelineEditor({
               type="range"
               min={0}
               max={1}
-              step={0.0001}
+              step="any"
               value={pan}
               aria-label="Pan timeline"
               style={{ '--thumb': 100 / zoom + '%' } as CSSProperties}
               onKeyDown={(e) => e.stopPropagation()}
               onChange={(event) => {
                 const box = scroll.current!
-                box.scrollLeft =
-                  event.currentTarget.valueAsNumber * (box.scrollWidth - box.clientWidth)
+                const fraction = event.currentTarget.valueAsNumber
+                // Keep the controlled input in sync before the native change
+                // event fires. The scroll event arrives on the next frame.
+                setPan(fraction)
+                box.scrollLeft = fraction * (box.scrollWidth - box.clientWidth)
               }}
             />
           </label>
