@@ -188,3 +188,33 @@ test('scrub, audition and extract a video soundtrack before sync', async ({ page
   expect((wav.length - 44) / wav.readUInt32LE(28)).toBeCloseTo(6, 1)
   expect(wav.subarray(44).some((value) => value !== 0)).toBe(true)
 })
+
+test('audio-only containers can fall back to the browser decoder', async ({ page }, testInfo) => {
+  const ogg = testInfo.outputPath('microphone.ogg')
+  execFileSync('ffmpeg', [
+    '-loglevel',
+    'error',
+    '-y',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=duration=3',
+    '-c:a',
+    'flac',
+    ogg,
+  ])
+  await page.goto('/')
+  const data = await readFile(ogg)
+  const supported = await page.evaluate(async (bytes) => {
+    const context = new OfflineAudioContext(1, 1, 48000)
+    return context.decodeAudioData(new Uint8Array(bytes).buffer).then(
+      () => true,
+      () => false,
+    )
+  }, Array.from(data))
+  await page.locator('input[type=file]').setInputFiles(ogg)
+  await expect(page.locator('.row .pending-wave progress')).toHaveCount(0)
+  await expect(page.getByText('No audio track', { exact: true })).toHaveCount(0)
+  if (supported)
+    await expect(page.getByRole('slider', { name: 'Seek microphone.ogg' })).toBeVisible()
+})

@@ -34,7 +34,10 @@ async function run({ file, duration, download }: Task) {
   })
   try {
     const track = await input.getPrimaryAudioTrack()
-    if (!track) return send({ error: 'silent' })
+    // An unrecognized audio-only stream (e.g. FLAC in Ogg) can still be
+    // decodable by Web Audio. Reserve 'silent' for confirmed video files.
+    if (!track)
+      return send({ error: (await input.getPrimaryVideoTrack()) ? 'silent' : 'unsupported' })
     const sink = new AudioSampleSink(track)
     const envelope = new PeakEnvelope()
     const chunks: Blob[] = []
