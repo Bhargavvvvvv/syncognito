@@ -7,7 +7,7 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROME_BIN },
   },
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4189 --strictPort',
+    command: 'npm run preview -- --host 127.0.0.1 --port 4189 --strictPort --bypass-lock',
     url: 'http://127.0.0.1:4189',
   },
 })
