@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { strFromU8, unzipSync } from 'fflate'
 import { scene } from '../src/audio/samples'
@@ -159,4 +159,91 @@ test('the mobile demo downloads a self-contained archive with four playable WAVs
   await dialog.getByLabel('Close export').click()
   await expect(page.getByText('4 of 4 clips aligned')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('real clips stay local through playback and export, even with repeated names', async ({
+  page,
+  context,
+  baseURL,
+}, testInfo) => {
+  const file = testInfo.outputPath('private-take.wav')
+  const original = Buffer.from(await pcmWav(scene(12, 6)).arrayBuffer())
+  writeFileSync(file, original)
+  const assets = new Set(readdirSync('dist/assets').map((name) => '/assets/' + name))
+  const unexpected: string[] = []
+  await page.goto('/')
+  await context.route('**/*', (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (
+      url.protocol === 'blob:' ||
+      (url.origin === baseURL &&
+        req.method() === 'GET' &&
+        !url.search &&
+        (assets.has(url.pathname) || url.pathname === '/mark.svg'))
+    )
+      return route.continue()
+    unexpected.push(req.method() + ' ' + url.href)
+    return route.abort()
+  })
+  page.on('websocket', (socket) => unexpected.push(socket.url()))
+  await page.evaluate(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      document.body.dataset.blocked = event.violatedDirective
+    })
+  })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles(file)
+  await input.setInputFiles(file)
+  await button('Sync clips').click()
+  await expect(page.getByRole('status')).toHaveText('2 of 2 clips aligned')
+  await button('Play synced').click()
+  await expect(button('Pause synced clips')).toBeVisible()
+  await button('Close synced playback').click()
+  await button('Export timeline').click()
+  const dialog = page.getByRole('dialog')
+  const include = dialog.getByLabel('Include media')
+  await expect(include).not.toBeChecked()
+  await expect(dialog).toContainText('The XML includes filenames')
+  await dialog.getByLabel('Media folder').fill('/Shots/Private')
+  await expect(dialog).toContainText('Clear the path before sharing')
+  await dialog.getByLabel('Media folder').clear()
+  const xml = (await save(page, 'XML')).bytes.toString()
+  expect(xml).toContain('private-take.wav')
+  expect(xml).not.toContain('/Shots/Private')
+  await include.check()
+  await expect(dialog).toContainText('original recordings and their metadata')
+  const archive = unzipSync((await save(page, 'ZIP')).bytes)
+  for (const name of ['private-take.wav', 'private-take (2).wav'])
+    expect(Buffer.from(archive['Media/' + name]).equals(original)).toBe(true)
+  await button('Close export').click()
+  await button('Export timeline').click()
+  await expect(include).not.toBeChecked()
+  expect(unexpected).toEqual([])
+  expect(await page.evaluate(() => document.body.dataset.blocked)).toBeUndefined()
+  expect(
+    await page.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage)]),
+  ).toEqual([[], []])
+})
+
+test('adding a real recording to the demo requires explicit ZIP consent', async ({ page }) => {
+  await page.goto('/')
+  await page.getByText('Try demo').click()
+  await expect(page.getByRole('status')).toHaveText('4 of 4 clips aligned')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'personal.wav',
+    mimeType: 'audio/wav',
+    buffer: Buffer.from(await pcmWav(scene(29, 6)).arrayBuffer()),
+  })
+  await page.getByRole('button', { name: 'Sync clips', exact: true }).click()
+  await page.getByRole('button', { name: 'Edit timing', exact: true }).click()
+  await page.getByRole('button', { name: 'Select personal.wav' }).click()
+  const field = page.getByLabel('Start in milliseconds for personal.wav')
+  await field.fill('100')
+  await field.press('Enter')
+  await page.getByLabel('Close synced playback').click()
+  await page.getByRole('button', { name: 'Export timeline' }).click()
+  await expect(page.getByRole('dialog')).toContainText('5 clips')
+  await expect(page.getByLabel('Include media')).not.toBeChecked()
 })

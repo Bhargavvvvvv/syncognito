@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Clip, maxMiB, maxSeconds } from '../audio/clips'
+import { type Clip, maxMiB, maxSeconds, streamClip } from '../audio/clips'
 import { minSeconds, sampleRate } from '../audio/offset'
 import { createExtractor, extract } from '../audio/extract'
 
@@ -30,6 +30,20 @@ export function syncWarning(source: Clip['source'], info?: MediaInfo) {
   if (info?.duration != null && (info.duration < minSeconds || info.duration > maxSeconds))
     return 'Outside 3 s–10 min'
   return ''
+}
+
+// Estimate retained audio for the editor, which can load even unplaced tracks.
+// Long clips keep a mono cache plus a playback copy. Short clips decode at
+// device quality, estimated here as 48 kHz stereo. Video memory varies separately.
+export function playbackMiB(clips: Clip[], metadata: Record<string, MediaInfo>) {
+  let samples = 0
+  for (const { id, source } of clips) {
+    const info = metadata[id]
+    if (!info?.duration || syncWarning(source, info)) continue
+    const mono = !(source instanceof File) || info.pcm || streamClip(source, info.duration)
+    samples += info.duration * (mono ? 2 * sampleRate : 2 * 48000)
+  }
+  return (samples * Float32Array.BYTES_PER_ELEMENT) / 1024 ** 2
 }
 
 export function describe(info?: MediaInfo, includeAudio = true) {

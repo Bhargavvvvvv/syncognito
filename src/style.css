@@ -458,6 +458,11 @@ dialog li:before {
 .summary svg {
   color: var(--accent);
 }
+.memory-warning {
+  color: var(--track-3);
+  margin-block: 12px;
+  font-size: 14px;
+}
 .queue {
   border: 1px solid var(--line);
   border-radius: 20px;

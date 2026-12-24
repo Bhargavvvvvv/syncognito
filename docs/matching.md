@@ -60,6 +60,8 @@ The download icon saves a 16-bit PCM WAV at the original rate and channel count 
 
 Sync compares every pair, so doubling the clip count roughly quadruples the work. For clips over 30 seconds or 32 MiB, the waveform worker caches 8 kHz mono audio for retries and [synced playback](../src/media/transport.ts) (1.83 MiB per minute per track). Cancelling sync leaves waveform extraction running. Remove clips to free the cache.
 
+The clip list shows a warning when estimated audio memory reaches 256 MiB. The estimate assumes 48 kHz stereo for short clips and excludes video and decoder memory.
+
 Video follows the shared audio clock and may drop frames on slower devices. Use individual previews to check original quality.
 
 </details>
@@ -74,8 +76,8 @@ Video follows the shared audio clock and may drop frames on slower devices. Use 
 | [DaVinci Resolve](https://documents.blackmagicdesign.com/UserManuals/DaVinci-Resolve-18-Colorist-Guide.pdf#page=151) | Final Cut Pro 7 XML (`.xml`) | Choose **File → Import → Timeline**. Relink the original recordings if needed. |
 | [Final Cut Pro](https://support.apple.com/guide/final-cut-pro/verdbd66ae/mac)                                        | FCPXML 1.10 (`.fcpxml`)      | Choose **File → Import → XML**. Open the project in the Syncognito event.      |
 
-- **Timeline only** saves XML. Enter the originals' shared folder (e.g. `/Volumes/Drive/Footage` or `D:\Footage`) to include its path in the XML, or relink after import.
-- **Include media in ZIP** bundles originals in `Media/` with `offsets.json` (about 4 GiB maximum). Unzip before importing.
+- **Timeline only** saves XML with the original filenames. Leave the folder blank and relink after import to keep your path private. Otherwise, enter the shared folder (e.g. `/Volumes/Drive/Footage` or `D:\Footage`) to include its path in the XML.
+- **Include media in ZIP** starts unchecked whenever you export real recordings. It bundles originals in `Media/` with `offsets.json` (about 4 GiB maximum). Unzip before importing.
 
 Each camera keeps its audio. Mics get separate tracks. Disable the top video to see the angle below.
 

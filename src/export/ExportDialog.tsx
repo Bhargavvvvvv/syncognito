@@ -46,7 +46,8 @@ export function ExportDialog({ cues, excluded, flagged, metadata, close, edit }:
   const bytes = mediaBytes(cues)
   // Classic ZIP uses 32-bit sizes and a 16-bit file count.
   const canBundle = bytes + cues.length * 8192 + 1024 ** 2 < 2 ** 32 && cues.length < 65533
-  const [bundle, setBundle] = useState(canBundle && (demo || duplicate))
+  const demoOnly = cues.every((c) => !(c.clip.source instanceof File))
+  const [bundle, setBundle] = useState(canBundle && demoOnly)
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
@@ -211,11 +212,24 @@ export function ExportDialog({ cues, excluded, flagged, metadata, close, edit }:
             <label>
               Media folder (optional)
               <input
+                aria-describedby="export-privacy"
                 placeholder="/Volumes/Drive/Footage"
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
               />
             </label>
+          )}
+          {!bundle && (
+            <p id="export-privacy" className={folder.trim() ? 'export-warning' : undefined}>
+              {folder.trim()
+                ? 'The XML includes filenames and your folder path. Clear the path before sharing to keep it private.'
+                : 'The XML includes filenames. Leave this blank to keep your folder path private.'}
+            </p>
+          )}
+          {bundle && !demoOnly && (
+            <p className="export-warning">
+              The ZIP includes original recordings and their metadata.
+            </p>
           )}
           {duplicate && (
             <p className="export-warning">
@@ -224,7 +238,7 @@ export function ExportDialog({ cues, excluded, flagged, metadata, close, edit }:
                 : 'Repeated filenames need separate relinking. Use ZIP for unique copies.'}
             </p>
           )}
-          {!bundle && demo && (
+          {!bundle && canBundle && demo && (
             <p className="export-warning">Select ZIP to keep the generated demo audio.</p>
           )}
           {info.some((i) => !i.sampleRate || (i.video && !i.video.fps)) && (

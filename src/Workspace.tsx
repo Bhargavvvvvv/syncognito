@@ -22,7 +22,7 @@ import { SyncedPlayer } from './media/SyncedPlayer'
 import { Waveform } from './media/Waveform'
 import { DownloadAudio } from './media/Download'
 import { Preview } from './media/Preview'
-import { describe, syncWarning, type MediaInfo } from './media/metadata'
+import { describe, playbackMiB, syncWarning, type MediaInfo } from './media/metadata'
 
 type Session = ReturnType<typeof useSession>
 function TrackRow({
@@ -205,6 +205,7 @@ export function Workspace({
         : count === 1
           ? 'Add another clip to sync.'
           : count + ' clips imported')
+  const audioMiB = playbackMiB(clips, info)
   const allDemo = clips.every((c) => !(c.source instanceof File))
   return (
     <div className="workspace">
@@ -265,6 +266,12 @@ export function Workspace({
           </button>
         </div>
       </div>
+      {audioMiB >= 256 && (
+        <p className="memory-warning">
+          Editing this batch may use about {Math.round(audioMiB)} MiB for audio alone. Try smaller
+          batches if playback slows down.
+        </p>
+      )}
       <section
         className={'queue' + (span ? ' aligned' : '') + (result ? ' scored' : '')}
         aria-label="Clip queue"
