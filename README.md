@@ -18,7 +18,6 @@ Choose **Try demo** to load four sample tracks, or drop in your own recordings a
 ![Syncognito’s timing editor showing three cameras and a field mic, with Camera B selected at +1,375 ms](.github/assets/timeline.png)
 
 Use **Play synced** to check the mix. If a track sounds off, open **Edit timing** and drag its waveform or use the arrow keys to nudge it by 1 ms.
-https://palakonweb.in/
 [**Export timeline**](docs/matching.md#exporting-a-timeline) for Premiere Pro, DaVinci Resolve or Final Cut Pro. Choose ZIP to include the original media.
 
 Clips need overlapping sound and 3 seconds to 10 minutes of audio each. The file limit is 1 GiB per clip. Large files need a compatible streaming decoder.
