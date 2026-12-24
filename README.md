@@ -2,7 +2,7 @@
 
 **Forgot to clap?** Drop in recordings from multiple cameras and mics. Syncognito matches their sound and shows where each clip starts on a shared timeline.
 
-**Local processing** · **No uploads** · **No account**
+[**Try Syncognito ↗**](https://trysyncognito.pages.dev/) · **No uploads** · **No account**
 
 ## Try it
 
