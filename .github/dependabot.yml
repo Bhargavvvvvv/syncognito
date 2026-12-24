@@ -1,13 +1,22 @@
 version: 2
+multi-ecosystem-groups:
+  weekly-updates:
+    schedule:
+      interval: weekly
+
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: weekly
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+    patterns: ['*']
+    multi-ecosystem-group: weekly-updates
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
+    patterns: ['*']
+    multi-ecosystem-group: weekly-updates
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
