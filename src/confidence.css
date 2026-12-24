@@ -38,7 +38,11 @@
   gap: 3px;
   height: 46px;
 }
-.confidence:hover {
+.confidence[data-review='true'] {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.confidence:hover,
+.confidence[data-review='true']:hover {
   background: var(--highlight);
 }
 .confidence.unavailable {
@@ -137,7 +141,7 @@
     margin-right: 3px;
   }
   .confidence small {
-    font-size: 9px;
+    font-size: 10px;
   }
   .confidence > small {
     max-width: 100%;

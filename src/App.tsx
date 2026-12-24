@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { FolderOpen, Play } from 'lucide-react'
 import { Artwork } from './Artwork'
 import { Shell } from './Shell'
@@ -16,11 +16,37 @@ function App() {
     if (!files?.length || job) return
     replace([...clips, ...Array.from(files, (file) => makeClip(file, file.name))])
   }
-  function drop(event: DragEvent) {
-    event.preventDefault()
-    setDragging(false)
-    add(event.dataTransfer.files)
-  }
+  const importDrop = useEffectEvent(add)
+  // Catch file drops over the header, footer and modal backdrops too. Otherwise
+  // the browser can navigate away from an unsaved session to show the file.
+  useEffect(() => {
+    const blocked = () => !!job || !!document.querySelector('dialog[open]')
+    function over(event: DragEvent) {
+      if (!event.dataTransfer?.types.includes('Files')) return
+      event.preventDefault()
+      const allowed = !blocked()
+      event.dataTransfer.dropEffect = allowed ? 'copy' : 'none'
+      setDragging(allowed)
+    }
+    function leave(event: DragEvent) {
+      if (!event.relatedTarget) setDragging(false)
+    }
+    function drop(event: DragEvent) {
+      setDragging(false)
+      if (!event.dataTransfer?.files.length) return
+      event.preventDefault()
+      if (!blocked()) importDrop(event.dataTransfer.files)
+    }
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', drop)
+    }
+  }, [job])
+
   function demo() {
     const batch = demoClips()
     replace(batch)
@@ -29,18 +55,7 @@ function App() {
 
   return (
     <Shell>
-      <main
-        className={dragging ? 'dragging' : ''}
-        onDragOver={(e) => {
-          e.preventDefault()
-          if (!job && e.dataTransfer.types.includes('Files')) setDragging(true)
-        }}
-        onDragLeave={(e) => {
-          if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
-            setDragging(false)
-        }}
-        onDrop={drop}
-      >
+      <main className={dragging ? 'dragging' : ''}>
         <input
           aria-label="Choose clips"
           ref={input}
@@ -79,6 +94,10 @@ function App() {
                 Sync limits · 3 sec–{maxSeconds / 60} min · {maxMiB / 1024} GiB per clip
               </small>
             </section>
+            <p className="destinations">
+              <span>Export to </span>
+              <b>Premiere Pro</b> · <b>DaVinci Resolve</b> · <b>Final Cut Pro</b>
+            </p>
           </div>
         )}
       </main>

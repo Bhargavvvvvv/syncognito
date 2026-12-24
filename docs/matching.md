@@ -8,7 +8,7 @@ Import as many clips as your device can handle. The browser reads metadata and c
 
 Click or drag a waveform to seek. With the waveform focused, press **Space** to play or pause and **←** or **→** to move 100 ms. Hold **Shift** to move a second. Waveform times are local to each clip. After sync, only matched clips follow the shared ruler.
 
-The download icon extracts one clip’s audio as a 16-bit PCM WAV. The worker preserves the source sample rate and channels. When the browser lacks a compatible worker decoder, files up to 32 MiB and 60 seconds can use Web Audio at 48 kHz. Codec support, available memory and the WAV size limit of about 4 GiB apply.
+The download icon extracts one clip’s audio as a 16-bit PCM WAV. The worker preserves the source sample rate and channels. When the browser lacks a compatible worker decoder, files up to 32 MiB and 60 seconds can use Web Audio at 48 kHz. When the browser cannot determine the duration, Syncognito only tries this fallback for files up to 2 MiB. Codec support, available memory and the WAV size limit of about 4 GiB apply.
 
 Select a thumbnail for one recording or **Preview** to browse groups of four. **Play together** starts the current group at zero and unmutes the first available audio track. Use the individual players to seek or change volume. This preview plays the original recordings without applying offsets.
 
@@ -91,5 +91,7 @@ npm run test:browser
 ```
 
 The first command checks formatting, lint, unit tests, TypeScript and the production build. Browser tests exercise the production preview and require FFmpeg on your PATH to generate small test videos. The app itself runs without FFmpeg. Set `CHROME_BIN` to an installed Chromium-compatible browser to skip the download.
+
+To repeat the suite in WebKit, run `npx playwright install webkit` and `npm run test:browser -- --browser=webkit` with `CHROME_BIN` unset.
 
 The static build lives in `dist/`. The preview reads the isolation and content security headers from [public/_headers](../public/_headers). The GitHub workflow runs checks only.

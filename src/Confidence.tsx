@@ -89,7 +89,8 @@ export function Confidence({
         name +
         ': ' +
         check.score +
-        ' out of 100' +
+        '/100' +
+        (label ? ' ' + label : '') +
         (review ? ', review needed' : '')
       }
       title="Show automatic sync evidence"
@@ -98,7 +99,7 @@ export function Confidence({
       <span>
         {review ? <TriangleAlert size={14} /> : <CircleCheck size={14} />} {check.score}
         <small>/100</small>
-      </span>
+      </span>{' '}
       {label && <small>{label}</small>}
     </button>
   )

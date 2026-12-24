@@ -75,7 +75,7 @@ test('download XML for all three editors with early video, manual edits and a se
   await start.press('Enter')
   // Opus decoder padding varies. Give the early camera an exact manual
   // start so the output frame and sample assertions have a fixed origin.
-  await button('Select angle & B.webm').click()
+  await page.getByRole('button', { name: 'Select angle & B.webm' }).click()
   const early = page.getByLabel('Start in milliseconds for angle & B.webm')
   await early.fill('-1000')
   await early.press('Enter')

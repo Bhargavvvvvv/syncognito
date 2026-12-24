@@ -137,7 +137,7 @@ test('places clips manually when automatic sync finds no match', async ({ page }
   const dialog = page.getByRole('dialog', { name: 'Synced playback' })
   await expect(dialog.getByText('Unplaced')).toHaveCount(2)
   await dialog.getByText('Place at 0').click()
-  await dialog.getByLabel('Select phone.wav').click()
+  await dialog.getByRole('button', { name: 'Select phone.wav' }).click()
   await dialog.getByRole('spinbutton').fill('-150')
   await dialog.getByRole('spinbutton').press('Enter')
   await expect(dialog.getByText('Unplaced')).toHaveCount(0)
@@ -147,4 +147,57 @@ test('places clips manually when automatic sync finds no match', async ({ page }
   await page.getByText('Play synced', { exact: true }).click()
   await expect(dialog.getByLabel('Pause synced clips')).toBeVisible()
   await expect(dialog.getByLabel('Shared playhead')).toHaveAttribute('min', '-0.15')
+})
+
+test('the full import card opens a multi-file picker and modal drops preserve the session', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const picker = page.waitForEvent('filechooser')
+  await page.getByRole('region', { name: 'Import clips' }).click({ position: { x: 40, y: 40 } })
+  const chooser = await picker
+  expect(chooser.isMultiple()).toBe(true)
+  await chooser.setFiles([wav(0), wav(1)])
+  await expect(page.locator('.row')).toHaveCount(2)
+  const files = await page.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['sample'], 'extra.wav', { type: 'audio/wav' }))
+    return data
+  })
+  await page.getByRole('link', { name: 'Privacy' }).click()
+  const modal = page.getByRole('dialog', { name: 'No witnesses.' })
+  await expect(modal).toBeVisible()
+  await modal.dispatchEvent('drop', { dataTransfer: files })
+  await page.keyboard.press('Escape')
+  await expect(modal).toBeHidden()
+  await expect(page.locator('.row')).toHaveCount(2)
+  const header = page.getByRole('banner')
+  await header.dispatchEvent('dragover', { dataTransfer: files })
+  await expect(page.getByText('Release to add more clips')).toBeVisible()
+  await header.dispatchEvent('drop', { dataTransfer: files })
+  await expect(page.locator('.row')).toHaveCount(3)
+  await expect(page.getByText('Release to add more clips')).toHaveCount(0)
+})
+
+test('keyboard import and help remain usable on a short screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 540 })
+  await page.goto('/')
+  const help = page.getByRole('link', { name: 'How it works' })
+  await help.focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'How it works' })
+  await expect(dialog).toBeVisible()
+  await dialog.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+  })
+  const close = dialog.getByRole('button', { name: 'Close', exact: true })
+  await expect(close).toBeInViewport()
+  await close.click()
+  await expect(dialog).toBeHidden()
+  const picker = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Browse files' }).press('Enter')
+  await (await picker).setFiles([wav(0), wav(1.375)])
+  await page.getByRole('button', { name: 'Sync clips' }).press('Enter')
+  await expect(page.getByRole('status')).toHaveText('2 of 2 clips aligned')
+  await expect(page.getByText('+1.3750 s')).toBeVisible()
 })

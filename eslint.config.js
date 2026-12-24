@@ -3,7 +3,16 @@ import tseslint from 'typescript-eslint'
 import hooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['dist/**', '.local/**', 'playwright-report/**', 'test-results/**', 'recordings/**'] },
+  {
+    ignores: [
+      'dist/**',
+      '.local/**',
+      '.wrangler/**',
+      'playwright-report/**',
+      'test-results/**',
+      'recordings/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

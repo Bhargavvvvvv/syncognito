@@ -133,7 +133,7 @@ test('plays all matched recordings on one clock, with waiting and ending cameras
   await expect(dialog.locator('.lane')).toHaveCount(6)
   await expect(dialog.getByText('Unplaced')).toBeVisible()
   await button('Place at 0').click()
-  await button('Select early.webm').click()
+  await page.getByRole('button', { name: 'Select early.webm' }).click()
   const field = dialog.getByRole('spinbutton')
   await field.fill('250')
   await field.press('Enter')

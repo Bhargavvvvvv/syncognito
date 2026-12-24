@@ -57,7 +57,7 @@
   --highlight: #e9ecdf;
   --line-art: #30342c;
   --accent: #477109;
-  --track-0: #54831b;
+  --track-0: #49751a;
   --track-1: #7753b0;
   --track-2: #187691;
   --track-3: #a04c1f;
@@ -220,6 +220,53 @@ em {
   opacity: 0.18;
   mask-image: linear-gradient(90deg, black, transparent 29% 71%, black);
 }
+/* Let the native Browse button cover the card without nesting buttons. */
+.dropzone .primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+}
+.dropzone .primary:active {
+  transform: none;
+}
+.dropzone .secondary {
+  position: relative;
+}
+@media (hover: hover) {
+  .dropzone:has(.primary:hover) {
+    border-color: var(--accent);
+  }
+}
+.echo {
+  position: absolute;
+  pointer-events: none;
+  width: 94%;
+  left: 3%;
+  top: -44px;
+  opacity: 0.6;
+  mask-image: linear-gradient(90deg, transparent, black 27% 73%, transparent);
+  transform: translateY(-50%) scaleY(0.82);
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+}
+.dragging .echo {
+  transform: translateY(-50%) scaleY(1.15);
+  opacity: 1;
+}
+.destinations {
+  margin-top: 20px;
+  color: var(--quiet);
+  font-size: 14px;
+  text-wrap: balance;
+  word-spacing: 0.05em;
+}
+.destinations b {
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--soft);
+}
 .dropzone p {
   font-size: 15px;
   color: var(--soft);
@@ -325,7 +372,11 @@ small,
 small span {
   margin: 0 6px;
 }
+body:has(dialog[open]) {
+  overflow: hidden;
+}
 dialog {
+  overscroll-behavior: contain;
   background: var(--surface);
   color: inherit;
   margin: auto;
@@ -336,6 +387,14 @@ dialog {
 }
 dialog article {
   padding: 28px;
+}
+.help-panel > div {
+  position: sticky;
+  top: 0;
+  padding-block: 12px;
+  margin-block: -12px;
+  z-index: 1;
+  background: var(--surface);
 }
 dialog::backdrop {
   background: #10120fc2;
@@ -494,6 +553,9 @@ dialog li:before {
   border-radius: 6px;
   overflow: hidden;
 }
+.audition-button:focus-visible {
+  outline-offset: -3px;
+}
 .row-actions {
   display: flex;
   justify-content: flex-end;
@@ -615,6 +677,15 @@ select {
     margin: 14px auto 0;
     text-wrap: balance;
   }
+  .echo {
+    width: 100%;
+    left: 0;
+    top: -39px;
+  }
+  .destinations {
+    font-size: 12px;
+    margin-top: 15px;
+  }
   .agent {
     width: min(71vw, 260px);
   }
@@ -670,8 +741,8 @@ select {
     border-bottom: 0;
   }
   .queue .row {
-    grid-template-columns: 42px minmax(0, 1fr) minmax(0, 76px) 62px;
-    padding: 11px 12px;
+    grid-template-columns: 40px minmax(0, 1fr) 74px 72px;
+    padding: 12px 10px;
     gap: 7px;
   }
   .row .icon {
@@ -683,15 +754,15 @@ select {
     grid-row: 2;
   }
   .row-actions .icon {
-    width: 30px;
+    width: 36px;
   }
   .row .status {
-    font-size: 10px;
+    font-size: 11px;
     overflow-wrap: anywhere;
   }
   .track-icon {
-    width: 46px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
   }
   .settings {
     padding: 14px;
@@ -707,6 +778,15 @@ select {
   }
 }
 @media (max-width: 540px) {
+  .echo {
+    display: none;
+  }
+  .destinations {
+    font-size: clamp(11px, 3.2vw, 13px);
+  }
+  .destinations span {
+    display: block;
+  }
   .toolbar {
     align-items: flex-start;
     gap: 16px;
@@ -725,9 +805,6 @@ select {
   .workspace {
     width: 91%;
   }
-  .row .status {
-    font-size: 11px;
-  }
 }
 @media (max-width: 370px) {
   .brand {
@@ -737,16 +814,19 @@ select {
     width: 29px;
   }
   .actions button {
-    width: 95%;
+    padding-inline: 10px;
+    font-size: 13px;
+    gap: 5px;
   }
-  .actions {
-    max-width: 240px;
+  .dropzone small {
+    font-size: 10px;
   }
   .queue .row {
-    grid-template-columns: 33px minmax(0, 1fr) 69px 58px;
+    grid-template-columns: 34px minmax(0, 1fr) 69px 72px;
+    gap: 5px;
   }
   .track-icon {
-    width: 37px;
+    width: 34px;
   }
   .intro h1 {
     font-size: 38px;
@@ -791,11 +871,11 @@ select {
   .tools {
     flex-wrap: wrap;
   }
+  .clip-label {
+    font-size: 13px;
+  }
   .workspace .clip-label small {
     font-size: 10px;
-  }
-  .row .status {
-    overflow-wrap: anywhere;
   }
 }
 @media (max-width: 370px) {

@@ -60,7 +60,8 @@ export class Transport {
       this.view.loaded()
     }
     this.mix.gain.value = this.volume
-    if (autoplay && this.context.state === 'running' && !document.hidden) this.play()
+    // In-memory clips can finish preparing before WebKit resumes the clock.
+    if (autoplay && !document.hidden) this.play()
     else this.render(true)
   }
 
@@ -88,7 +89,7 @@ export class Transport {
       void this.context
         .resume()
         .then(() => {
-          if (this.context.state === 'running') this.play()
+          if (this.context.state === 'running' && !document.hidden) this.play()
         })
         .catch(() => this.pause())
       return

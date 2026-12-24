@@ -263,7 +263,7 @@ export function TimelineEditor({
               ? 'Place a track at zero, then drag the others into sync.'
               : current.unplaced
                 ? 'Drag to place this track or start it at zero.'
-                : 'Drag a track to move it. Scrub the ruler to seek.'}
+                : 'Drag a track or use ← → for 1 ms. Hold Shift for 10 ms.'}
           </span>
         ) : (
           <label className="pan">
@@ -301,7 +301,7 @@ export function TimelineEditor({
           <button
             className="fit"
             title="Fit timeline"
-            aria-label="Fit timeline"
+            aria-label={'Fit timeline ' + zoom + '×'}
             onClick={() => setZoom(1)}
           >
             {zoom}×
@@ -352,12 +352,12 @@ export function TimelineEditor({
                   </button>
                   <button
                     className="pick"
-                    aria-label={'Select ' + name}
                     aria-pressed={active}
                     disabled={!ready}
                     onClick={() => select(cue)}
                     onKeyDown={(e) => nudge(e, cue)}
                   >
+                    <span className="sr-only">Select </span>
                     <strong className="truncate" title={name}>
                       {name}
                     </strong>

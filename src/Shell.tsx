@@ -33,7 +33,8 @@ const panels = {
           </li>
           <li>
             <b>Fine-tune.</b> Open <b>Edit timing</b> after sync. Drag a track, zoom with + or −, or
-            enter its start in milliseconds. Use the ruler to seek.
+            enter its start in milliseconds. With a track selected, use ← or → for 1 ms and hold
+            Shift for 10 ms. Use the ruler to seek.
           </li>
           <li>
             <b>Take it to the edit.</b> Choose <b>Export timeline</b> for Premiere Pro, DaVinci
@@ -156,7 +157,7 @@ export function Shell({ children }: { children: ReactNode }) {
           if (e.target === dialog.current) close()
         }}
       >
-        <article>
+        <article className="help-panel">
           <div className="flex justify-between items-center">
             <h2 id="panel-title">{panel && panels[panel].title}</h2>
             <button className="icon" aria-label="Close" onClick={close}>

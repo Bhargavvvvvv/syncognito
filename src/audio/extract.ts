@@ -38,12 +38,21 @@ export async function extract(
 
   // Some browsers support more codecs in Web Audio than in WebCodecs. Only
   // use whole-file decoding for small inputs; never load a large video into RAM.
-  if (source.size <= bufferMiB * 1024 ** 2 && duration && duration <= 60) {
+  // WebKit can report no duration for decodable Ogg audio. Only try a
+  // small file in that case, and check its actual duration before copying.
+  const small = duration
+    ? duration <= 60 && source.size <= bufferMiB * 1024 ** 2
+    : source.size <= 2 * 1024 ** 2
+  if (small) {
     try {
       const context = new OfflineAudioContext(1, 1, 48000)
       const audio = await context.decodeAudioData(await source.arrayBuffer())
       const channels = audio.numberOfChannels
-      const frames = Math.min(audio.length, Math.round(duration * audio.sampleRate))
+      if (!duration && audio.duration > 60) return { error: 'Cannot read audio. Try WAV.' }
+      const frames = Math.min(
+        audio.length,
+        Math.round((duration ?? audio.duration) * audio.sampleRate),
+      )
       const samples = new Float32Array(frames * channels)
       for (let c = 0; c < channels; c++) {
         const plane = audio.getChannelData(c)
@@ -53,7 +62,7 @@ export async function extract(
       const envelope = new PeakEnvelope()
       envelope.add(samples, channels)
       return {
-        peaks: envelope.finish(Math.round(duration * audio.sampleRate)),
+        peaks: envelope.finish(frames),
         seconds: audio.duration,
       }
     } catch {

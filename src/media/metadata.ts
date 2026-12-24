@@ -69,7 +69,7 @@ function inspect(file: File, signal: AbortSignal): Promise<MediaInfo> {
     media.playsInline = true
     media.preload = 'metadata'
     media.onloadedmetadata = () => {
-      if (Number.isFinite(media.duration)) info.duration = media.duration
+      if (Number.isFinite(media.duration) && media.duration > 0) info.duration = media.duration
       info.video = media.videoWidth > 0
       if (!info.video) {
         finish()

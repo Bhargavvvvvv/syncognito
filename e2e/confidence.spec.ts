@@ -9,7 +9,7 @@ test('inspect a flag on mobile and edit the selected track directly', async ({ p
   await page.getByText('Try demo').click()
   const scores = page.getByRole('button', { name: /Confidence for / })
   await expect(scores).toHaveCount(4)
-  await expect(scores.first()).toHaveAccessibleName(/Camera A.wav: 9\d out of 100$/)
+  await expect(scores.first()).toHaveAccessibleName(/Camera A.wav: 9\d\/100$/)
   await expect(scores.last()).toContainText('Limited audio')
   await page.getByText('1 to review').click()
   const details = page.getByRole('dialog', { name: 'Sync confidence' })
@@ -62,7 +62,9 @@ test('sync opposite-phase stereo and identify clock drift and silent audio', asy
   await expect(page.getByText('3 of 4 clips aligned')).toBeVisible()
   await expect(page.getByText('+1.0000 s')).toBeVisible()
   await expect(
-    page.getByRole('button', { name: /Confidence for silent.wav: 0 out of 100, review needed/ }),
+    page.getByRole('button', {
+      name: /Confidence for silent.wav: 0\/100 Silent audio, review needed/,
+    }),
   ).toBeVisible()
   await page.getByText('2 to review').click()
   const detail = page.getByRole('dialog', { name: 'Sync confidence' })
